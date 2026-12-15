@@ -1,0 +1,972 @@
+{
+  "v": 1,
+  "generatedAt": "2026-11-19T02:04:28.648Z",
+  "cache": "C:\\Users\\Administrator\\Documents\\Alvar Suite\\cache\\alvar_style_cache_v1",
+  "basePresetHash": "80d4e1e196aa8a22ffc2d59b473e60d952384cece7b8ad2e4215815516363ce8",
+  "presets": [
+    {
+      "hash": "80d4e1e196aa8a22ffc2d59b473e60d952384cece7b8ad2e4215815516363ce8",
+      "file": "alvar-abyss.ffx",
+      "bytes": 85288,
+      "aliases": [
+        "alvar-abyss.ffx",
+        "alvar-aesthetic.ffx",
+        "alvar-eclipse.ffx",
+        "alvar-film-cover.ffx",
+        "alvar-shorts.ffx",
+        "alvar-subtitles.ffx",
+        "alvar-tempest.ffx",
+        "caption_style.ffx"
+      ]
+    },
+    {
+      "hash": "00969a139899198d312a12bc870c63b2899b4e4fcf8e56e3390c6ea8282ac783",
+      "file": "alvar-hardstyle.ffx",
+      "bytes": 120074,
+      "aliases": [
+        "alvar-hardstyle.ffx"
+      ]
+    },
+    {
+      "hash": "803bf598d065cc2b8884d01d2d7111a045ea8311f286976d4f2ba712189c2e96",
+      "file": "alvar-slant.ffx",
+      "bytes": 62494,
+      "aliases": [
+        "alvar-slant.ffx"
+      ]
+    },
+    {
+      "hash": "681586bf7aa5676a220f97f4447c6d6ceceab5862f94dcca338e742a459cefad",
+      "file": "alvar-tempest.flames.color.ffx",
+      "bytes": 22600,
+      "aliases": [
+        "alvar-tempest.flames.color.ffx",
+        "film-style-premium-band.flames.color.ffx"
+      ]
+    },
+    {
+      "hash": "aca3136d33f5c51a119a94739bc2a0b6bede34bd2d9f9c1c4bf8afd1dcf3c688",
+      "file": "alvar-tempest.flames.crt.ffx",
+      "bytes": 10268,
+      "aliases": [
+        "alvar-tempest.flames.crt.ffx",
+        "film-style-premium-band.flames.crt.ffx"
+      ]
+    },
+    {
+      "hash": "6aaa3e78094a6b2ee7a12a11a9eceb219ed798e1c31f93c0fa676824635d89bd",
+      "file": "film-style-premium-band.ffx",
+      "bytes": 106174,
+      "aliases": [
+        "film-style-premium-band.ffx"
+      ]
+    }
+  ],
+  "styles": [
+    {
+      "id": "alvar-abyss",
+      "family": "abyss",
+      "brand": "Alvar Suite · ",
+      "source": "C:\\Users\\Administrator\\Documents\\Alvar Suite\\cache\\alvar_style_cache_v1\\alvar-abyss.looks.json",
+      "measuredFrom": "Alvar's own caption project (After Effects 23.5), measured 2026-10-22",
+      "manualOnly": false,
+      "roleName": "plain",
+      "availableLooks": [
+        "plain",
+        "plainRed",
+        "stack",
+        "big"
+      ],
+      "geometry": {
+        "width": 1080,
+        "height": 1080,
+        "fps": 60,
+        "duration": 2.766667,
+        "motionBlur": true,
+        "sourceLayer": null
+      },
+      "timing": {
+        "hold": 1,
+        "overlap": 0,
+        "lead": 0.28,
+        "read": 0.3,
+        "wait": 0,
+        "tail": 2.15,
+        "timingBy": null
+      },
+      "wrap": {
+        "lineChars": 14,
+        "plain": 14,
+        "stripChars": ",.…",
+        "sideChars": 40,
+        "sideWrap": 20,
+        "keyChars": 12,
+        "bigChars": 12,
+        "keyWords": 2,
+        "bigWords": 3,
+        "minSmall": 2,
+        "keyScale": 2.35,
+        "growWords": 3,
+        "growChars": 14,
+        "growAt": 1.1,
+        "growCharEm": 0.87,
+        "growSpaceEm": 0.4,
+        "collapseCards": true
+      },
+      "split": null,
+      "bridge": null,
+      "placement": {
+        "y": 0.5,
+        "scaleAll": 1,
+        "edgeFade": 0,
+        "rollY": null,
+        "length": 2.766667
+      },
+      "type": {
+        "font": "TimesNewRomanPSMT",
+        "fontSize": 43.2,
+        "tracking": 150
+      },
+      "fx": [
+        {
+          "name": "Deep Glow",
+          "matchName": "PEDG",
+          "on": true
+        },
+        {
+          "name": "BCC Drop Shadow 4",
+          "matchName": "BCC3Drop Shadow",
+          "on": true
+        },
+        {
+          "name": "BCC Drop Shadow 2",
+          "matchName": "BCC3Drop Shadow",
+          "on": true
+        },
+        {
+          "name": "BCC Drop Shadow 2",
+          "matchName": "BCC3Drop Shadow",
+          "on": true
+        },
+        {
+          "name": "Drop Shadow",
+          "matchName": "ADBE Drop Shadow",
+          "on": true
+        }
+      ],
+      "wordsMin": 1,
+      "preset": {
+        "hash": "80d4e1e196aa8a22ffc2d59b473e60d952384cece7b8ad2e4215815516363ce8",
+        "file": "alvar-abyss.ffx",
+        "distinct": false
+      }
+    },
+    {
+      "id": "alvar-aesthetic",
+      "family": "aesthetic",
+      "brand": "Alvar Suite · ",
+      "source": "C:\\Users\\Administrator\\Documents\\Alvar Suite\\cache\\alvar_style_cache_v1\\alvar-aesthetic.looks.json",
+      "measuredFrom": null,
+      "manualOnly": false,
+      "roleName": "plain",
+      "availableLooks": [
+        "plain",
+        "pop",
+        "stack",
+        "stackBlue",
+        "stackGold",
+        "converge",
+        "stackWhite"
+      ],
+      "geometry": {
+        "width": 1080,
+        "height": 1080,
+        "fps": 60,
+        "duration": 1.5,
+        "motionBlur": false,
+        "sourceLayer": null
+      },
+      "timing": {
+        "hold": 1.5,
+        "overlap": 0,
+        "lead": 0,
+        "read": 0.35,
+        "wait": 0.15,
+        "tail": 0,
+        "timingBy": null
+      },
+      "wrap": {
+        "lineChars": 14,
+        "plain": 14,
+        "stripChars": ",.…",
+        "sideChars": 24,
+        "sideWrap": 24,
+        "keyChars": 14,
+        "bigChars": 12,
+        "keyWords": 2,
+        "bigWords": 3,
+        "minSmall": 1,
+        "keyScale": 2.35,
+        "growWords": 3,
+        "growChars": 14,
+        "growAt": 1.1,
+        "growCharEm": 0.87,
+        "growSpaceEm": 0.4,
+        "collapseCards": true
+      },
+      "split": null,
+      "bridge": null,
+      "placement": {
+        "y": 0.5,
+        "scaleAll": 1,
+        "edgeFade": 0,
+        "rollY": [
+          -10,
+          1090
+        ],
+        "length": 1.5
+      },
+      "type": {
+        "font": "Impact",
+        "fontSize": 31.424,
+        "tracking": 360
+      },
+      "fx": [
+        {
+          "name": "Drop Shadow",
+          "matchName": "ADBE Drop Shadow",
+          "on": true
+        },
+        {
+          "name": "Drop Shadow 2",
+          "matchName": "ADBE Drop Shadow",
+          "on": true
+        },
+        {
+          "name": "Deep Glow",
+          "matchName": "PEDG",
+          "on": true
+        },
+        {
+          "name": "BCC Drop Shadow",
+          "matchName": "BCC3Drop Shadow",
+          "on": false
+        }
+      ],
+      "wordsMin": 1,
+      "preset": {
+        "hash": "80d4e1e196aa8a22ffc2d59b473e60d952384cece7b8ad2e4215815516363ce8",
+        "file": "alvar-abyss.ffx",
+        "distinct": false
+      }
+    },
+    {
+      "id": "alvar-eclipse",
+      "family": "eclipse",
+      "brand": "Alvar Suite · ",
+      "source": "C:\\Users\\Administrator\\Documents\\Alvar Suite\\cache\\alvar_style_cache_v1\\alvar-eclipse.looks.json",
+      "measuredFrom": null,
+      "manualOnly": false,
+      "roleName": "plain",
+      "availableLooks": [
+        "plain",
+        "plainRed",
+        "settle",
+        "stack",
+        "buildUp",
+        "curveRed",
+        "edgePush",
+        "glassRise",
+        "liquidChrome",
+        "outlineZoom",
+        "scriptWrite",
+        "serifConverge",
+        "shoutCut",
+        "splitRule"
+      ],
+      "geometry": {
+        "width": 1080,
+        "height": 1080,
+        "fps": 60,
+        "duration": 1.4,
+        "motionBlur": true,
+        "sourceLayer": null
+      },
+      "timing": {
+        "hold": 0.65,
+        "overlap": 0,
+        "lead": 0.5,
+        "read": 0.45,
+        "wait": 0,
+        "tail": 3.12,
+        "timingBy": null
+      },
+      "wrap": {
+        "lineChars": 14,
+        "plain": 14,
+        "stripChars": ",.…",
+        "sideChars": 17,
+        "sideWrap": 17,
+        "keyChars": 12,
+        "bigChars": 12,
+        "keyWords": 2,
+        "bigWords": 3,
+        "minSmall": 2,
+        "keyScale": 2.35,
+        "growWords": 3,
+        "growChars": 14,
+        "growAt": 1.1,
+        "growCharEm": 0.87,
+        "growSpaceEm": 0.4,
+        "collapseCards": true
+      },
+      "split": null,
+      "bridge": null,
+      "placement": {
+        "y": 0.5,
+        "scaleAll": 1,
+        "edgeFade": 0,
+        "rollY": null,
+        "length": 1.4
+      },
+      "type": {
+        "font": "Arial-BoldMT",
+        "fontSize": 29,
+        "tracking": 300
+      },
+      "fx": [
+        {
+          "name": "Linear Wipe",
+          "matchName": "ADBE Linear Wipe",
+          "on": true
+        },
+        {
+          "name": "Deep Glow",
+          "matchName": "PEDG",
+          "on": true
+        },
+        {
+          "name": "Drop Shadow",
+          "matchName": "ADBE Drop Shadow",
+          "on": true
+        },
+        {
+          "name": "Drop Shadow 2",
+          "matchName": "ADBE Drop Shadow",
+          "on": true
+        },
+        {
+          "name": "Bevel Alpha",
+          "matchName": "ADBE Bevel Alpha",
+          "on": true
+        },
+        {
+          "name": "BCC Drop Shadow",
+          "matchName": "BCC3Drop Shadow",
+          "on": true
+        }
+      ],
+      "wordsMin": 1,
+      "preset": {
+        "hash": "80d4e1e196aa8a22ffc2d59b473e60d952384cece7b8ad2e4215815516363ce8",
+        "file": "alvar-abyss.ffx",
+        "distinct": false
+      }
+    },
+    {
+      "id": "alvar-film-cover",
+      "family": "cover",
+      "brand": "Alvar Suite · ",
+      "source": "C:\\Users\\Administrator\\Documents\\Alvar Suite\\cache\\alvar_style_cache_v1\\alvar-film-cover.looks.json",
+      "measuredFrom": "Alvar's own project (After Effects 23.5), layer 85 of 'Napoleon - AINSI BAS LA VIDA (Main Comp)', measured 2026-10-23",
+      "manualOnly": true,
+      "roleName": "cover",
+      "availableLooks": [
+        "cover"
+      ],
+      "geometry": {
+        "width": 1080,
+        "height": 1080,
+        "fps": 60,
+        "duration": 4,
+        "motionBlur": true,
+        "sourceLayer": "Napoleon Text (Animation in)"
+      },
+      "timing": {
+        "hold": 1,
+        "overlap": 0,
+        "lead": 0.28,
+        "read": 0.3,
+        "wait": 0,
+        "tail": 2.15,
+        "timingBy": null
+      },
+      "wrap": {
+        "lineChars": 14,
+        "plain": 14,
+        "stripChars": "",
+        "sideChars": 40,
+        "sideWrap": 20,
+        "keyChars": 12,
+        "bigChars": 12,
+        "keyWords": 2,
+        "bigWords": 3,
+        "minSmall": 2,
+        "keyScale": 2.35,
+        "growWords": 3,
+        "growChars": 14,
+        "growAt": 1.1,
+        "growCharEm": 0.87,
+        "growSpaceEm": 0.4,
+        "collapseCards": true
+      },
+      "split": null,
+      "bridge": null,
+      "placement": {
+        "y": 0.5,
+        "scaleAll": 1,
+        "edgeFade": 140,
+        "rollY": [
+          -10,
+          1210
+        ],
+        "length": 4
+      },
+      "type": {
+        "font": "TheMacabre",
+        "fontSize": 451,
+        "tracking": 217
+      },
+      "fx": [
+        {
+          "name": "Deep Glow",
+          "matchName": "PEDG",
+          "on": true
+        },
+        {
+          "name": "BCC Drop Shadow 4",
+          "matchName": "BCC3Drop Shadow",
+          "on": true
+        },
+        {
+          "name": "BCC Drop Shadow 5",
+          "matchName": "BCC3Drop Shadow",
+          "on": true
+        },
+        {
+          "name": "BCC Drop Shadow 6",
+          "matchName": "BCC3Drop Shadow",
+          "on": true
+        },
+        {
+          "name": "BCC Drop Shadow 2",
+          "matchName": "BCC3Drop Shadow",
+          "on": true
+        },
+        {
+          "name": "Adjust 'Brightness' if needed",
+          "matchName": "ADBE Brightness & Contrast 2",
+          "on": true
+        },
+        {
+          "name": "Hue/Saturation ",
+          "matchName": "ADBE HUE SATURATION",
+          "on": true
+        },
+        {
+          "name": "S_Sharpen 2",
+          "matchName": "S_Sharpen",
+          "on": true
+        },
+        {
+          "name": "S_Sharpen 3",
+          "matchName": "S_Sharpen",
+          "on": true
+        },
+        {
+          "name": "BCC Unsharp Mask 3",
+          "matchName": "BCC3Unsharp Mask",
+          "on": true
+        },
+        {
+          "name": "S_Glow",
+          "matchName": "S_Glow",
+          "on": true
+        },
+        {
+          "name": "Drop Shadow",
+          "matchName": "ADBE Drop Shadow",
+          "on": true
+        }
+      ],
+      "wordsMin": 1,
+      "preset": {
+        "hash": "80d4e1e196aa8a22ffc2d59b473e60d952384cece7b8ad2e4215815516363ce8",
+        "file": "alvar-abyss.ffx",
+        "distinct": false
+      }
+    },
+    {
+      "id": "alvar-hardstyle",
+      "family": "hardstyle",
+      "brand": null,
+      "source": null,
+      "measuredFrom": null,
+      "presetOnly": true,
+      "manualOnly": false,
+      "roleName": null,
+      "availableLooks": [],
+      "geometry": {
+        "width": 1080,
+        "height": 1080,
+        "fps": 60,
+        "duration": 2.766667,
+        "motionBlur": true,
+        "sourceLayer": null
+      },
+      "timing": {
+        "hold": 1,
+        "overlap": 0,
+        "lead": 0.28,
+        "read": 0.3,
+        "wait": 0,
+        "tail": 2.15,
+        "timingBy": null
+      },
+      "wrap": {
+        "lineChars": 14,
+        "plain": 14,
+        "stripChars": ",..",
+        "sideChars": 40,
+        "sideWrap": 20,
+        "keyChars": 12,
+        "bigChars": 12,
+        "keyWords": 2,
+        "bigWords": 3,
+        "minSmall": 2,
+        "keyScale": 2.35,
+        "growWords": 3,
+        "growChars": 14,
+        "growAt": 1.1,
+        "growCharEm": 0.87,
+        "growSpaceEm": 0.4,
+        "collapseCards": true
+      },
+      "split": null,
+      "bridge": null,
+      "placement": {
+        "y": 0.5,
+        "scaleAll": 1,
+        "edgeFade": 0,
+        "rollY": null,
+        "length": 2.766667
+      },
+      "type": null,
+      "fx": [],
+      "wordsMin": 1,
+      "preset": {
+        "hash": "00969a139899198d312a12bc870c63b2899b4e4fcf8e56e3390c6ea8282ac783",
+        "file": "alvar-hardstyle.ffx",
+        "distinct": true
+      }
+    },
+    {
+      "id": "alvar-shorts",
+      "family": null,
+      "brand": "Alvar Suite · ",
+      "source": "C:\\Users\\Administrator\\Documents\\Alvar Suite\\cache\\alvar_style_cache_v1\\alvar-shorts.looks.json",
+      "measuredFrom": null,
+      "manualOnly": false,
+      "roleName": "plain",
+      "availableLooks": [
+        "plain",
+        "italic",
+        "color",
+        "color_rim",
+        "color_it",
+        "outline_words",
+        "plasma",
+        "stencil"
+      ],
+      "geometry": {
+        "width": 1080,
+        "height": 1080,
+        "fps": 60,
+        "duration": 2,
+        "motionBlur": false,
+        "sourceLayer": null
+      },
+      "timing": {
+        "hold": 1,
+        "overlap": 0,
+        "lead": 0.28,
+        "read": 0.3,
+        "wait": 0,
+        "tail": 0.12,
+        "timingBy": null
+      },
+      "wrap": {
+        "lineChars": 32,
+        "plain": 32,
+        "stripChars": ",.…",
+        "sideChars": 40,
+        "sideWrap": 20,
+        "keyChars": 12,
+        "bigChars": 12,
+        "keyWords": 2,
+        "bigWords": 3,
+        "minSmall": 2,
+        "keyScale": 2.35,
+        "growWords": 3,
+        "growChars": 14,
+        "growAt": 1.1,
+        "growCharEm": 0.87,
+        "growSpaceEm": 0.4,
+        "collapseCards": true
+      },
+      "split": null,
+      "bridge": null,
+      "placement": {
+        "y": 0.5,
+        "scaleAll": 0.9,
+        "edgeFade": 0,
+        "rollY": null,
+        "length": 2
+      },
+      "type": {
+        "font": "RedHatText-Bold",
+        "fontSize": 69.87,
+        "tracking": 45
+      },
+      "fx": [],
+      "wordsMin": 1,
+      "preset": {
+        "hash": "80d4e1e196aa8a22ffc2d59b473e60d952384cece7b8ad2e4215815516363ce8",
+        "file": "alvar-abyss.ffx",
+        "distinct": false
+      }
+    },
+    {
+      "id": "alvar-slant",
+      "family": "slant",
+      "brand": null,
+      "source": null,
+      "measuredFrom": null,
+      "presetOnly": true,
+      "manualOnly": false,
+      "roleName": null,
+      "availableLooks": [],
+      "geometry": {
+        "width": 1080,
+        "height": 1080,
+        "fps": 60,
+        "duration": 2.766667,
+        "motionBlur": true,
+        "sourceLayer": null
+      },
+      "timing": {
+        "hold": 1,
+        "overlap": 0,
+        "lead": 0.28,
+        "read": 0.3,
+        "wait": 0,
+        "tail": 2.15,
+        "timingBy": null
+      },
+      "wrap": {
+        "lineChars": 14,
+        "plain": 14,
+        "stripChars": ",..",
+        "sideChars": 40,
+        "sideWrap": 20,
+        "keyChars": 12,
+        "bigChars": 12,
+        "keyWords": 2,
+        "bigWords": 3,
+        "minSmall": 2,
+        "keyScale": 2.35,
+        "growWords": 3,
+        "growChars": 14,
+        "growAt": 1.1,
+        "growCharEm": 0.87,
+        "growSpaceEm": 0.4,
+        "collapseCards": true
+      },
+      "split": null,
+      "bridge": null,
+      "placement": {
+        "y": 0.5,
+        "scaleAll": 1,
+        "edgeFade": 0,
+        "rollY": null,
+        "length": 2.766667
+      },
+      "type": null,
+      "fx": [],
+      "wordsMin": 1,
+      "preset": {
+        "hash": "803bf598d065cc2b8884d01d2d7111a045ea8311f286976d4f2ba712189c2e96",
+        "file": "alvar-slant.ffx",
+        "distinct": true
+      }
+    },
+    {
+      "id": "alvar-subtitles",
+      "family": null,
+      "brand": "Alvar Suite · ",
+      "source": "C:\\Users\\Administrator\\Documents\\Alvar Suite\\cache\\alvar_style_cache_v1\\alvar-subtitles.looks.json",
+      "measuredFrom": "Alvar's own caption project (After Effects 26.0), measured 2026-10-18",
+      "manualOnly": false,
+      "roleName": "box",
+      "availableLooks": [
+        "box",
+        "boxItalic"
+      ],
+      "geometry": {
+        "width": 1080,
+        "height": 1080,
+        "fps": 30,
+        "duration": 1.533333,
+        "motionBlur": false,
+        "sourceLayer": null
+      },
+      "timing": {
+        "hold": 0.9,
+        "overlap": 0.05,
+        "lead": 0.05,
+        "read": 0.3,
+        "wait": 0.25,
+        "tail": 2.15,
+        "timingBy": "fadeInWords"
+      },
+      "wrap": {
+        "lineChars": 32,
+        "plain": 32,
+        "stripChars": "",
+        "sideChars": 40,
+        "sideWrap": 20,
+        "keyChars": 12,
+        "bigChars": 12,
+        "keyWords": 2,
+        "bigWords": 3,
+        "minSmall": 2,
+        "keyScale": 2.35,
+        "growWords": 3,
+        "growChars": 14,
+        "growAt": 1.1,
+        "growCharEm": 0.87,
+        "growSpaceEm": 0.4,
+        "collapseCards": false
+      },
+      "split": {
+        "joinWords": 99,
+        "joinChars": 32,
+        "keepWords": 0,
+        "keepChars": 0
+      },
+      "bridge": {
+        "maxGap": 3,
+        "fade": 0.3
+      },
+      "placement": {
+        "y": 0.83,
+        "scaleAll": 0.9,
+        "edgeFade": 0,
+        "rollY": null,
+        "length": 1.533333
+      },
+      "type": {
+        "font": "Arial-BoldMT",
+        "fontSize": 42,
+        "tracking": 0
+      },
+      "fx": [],
+      "wordsMin": 2,
+      "preset": {
+        "hash": "80d4e1e196aa8a22ffc2d59b473e60d952384cece7b8ad2e4215815516363ce8",
+        "file": "alvar-abyss.ffx",
+        "distinct": false
+      }
+    },
+    {
+      "id": "alvar-tempest",
+      "family": null,
+      "brand": "Alvar Suite · ",
+      "source": "C:\\Users\\Administrator\\Documents\\Alvar Suite\\cache\\alvar_style_cache_v1\\alvar-tempest.looks.json",
+      "measuredFrom": null,
+      "manualOnly": false,
+      "roleName": "plain",
+      "availableLooks": [
+        "plain",
+        "scatter",
+        "fire",
+        "stone",
+        "blood",
+        "blueline",
+        "redline",
+        "goldline",
+        "dissolve",
+        "redglow",
+        "headline",
+        "stencil",
+        "scratch",
+        "shards",
+        "regal",
+        "frost",
+        "mist",
+        "slide",
+        "drop",
+        "fire_blue",
+        "fire_red",
+        "plain_red",
+        "slide_red",
+        "drop_red",
+        "mist_red",
+        "plain_blue",
+        "slide_blue",
+        "drop_blue",
+        "mist_blue"
+      ],
+      "geometry": {
+        "width": 1080,
+        "height": 1080,
+        "fps": 60,
+        "duration": 0.816667,
+        "motionBlur": true,
+        "sourceLayer": null
+      },
+      "timing": {
+        "hold": 1,
+        "overlap": 0,
+        "lead": 0.28,
+        "read": 0.3,
+        "wait": 0,
+        "tail": 0.8,
+        "timingBy": null
+      },
+      "wrap": {
+        "lineChars": 32,
+        "plain": 32,
+        "stripChars": ",.…:;",
+        "sideChars": 40,
+        "sideWrap": 20,
+        "keyChars": 12,
+        "bigChars": 12,
+        "keyWords": 2,
+        "bigWords": 3,
+        "minSmall": 2,
+        "keyScale": 2.35,
+        "growWords": 3,
+        "growChars": 14,
+        "growAt": 1.1,
+        "growCharEm": 0.87,
+        "growSpaceEm": 0.4,
+        "collapseCards": false
+      },
+      "split": null,
+      "bridge": null,
+      "placement": {
+        "y": 0.5,
+        "scaleAll": 0.96,
+        "edgeFade": 0,
+        "rollY": null,
+        "length": 0.819706
+      },
+      "type": {
+        "font": "NotoSans-Bold",
+        "fontSize": 33.74,
+        "tracking": 56
+      },
+      "fx": [
+        {
+          "name": "BCC Drop Shadow",
+          "matchName": "BCC3Drop Shadow",
+          "on": true
+        },
+        {
+          "name": "BCC Drop Shadow 2",
+          "matchName": "BCC3Drop Shadow",
+          "on": true
+        }
+      ],
+      "wordsMin": 1,
+      "preset": {
+        "hash": "80d4e1e196aa8a22ffc2d59b473e60d952384cece7b8ad2e4215815516363ce8",
+        "file": "alvar-abyss.ffx",
+        "distinct": false
+      }
+    }
+  ],
+  "tiles": [
+    {
+      "id": "default-plus",
+      "label": "Alvar Default+",
+      "spec": null,
+      "preview": "previews/default-plus.mp4",
+      "preset": "caption_style.ffx",
+      "native": false
+    },
+    {
+      "id": "cinema",
+      "label": "Alvar Cinema",
+      "spec": "alvar-film-cover",
+      "preview": "previews/cinema.mp4"
+    },
+    {
+      "id": "tempest",
+      "label": "Alvar Tempest",
+      "spec": "alvar-tempest",
+      "preview": "previews/tempest.mp4"
+    },
+    {
+      "id": "abyss",
+      "label": "Alvar Abyss",
+      "spec": "alvar-abyss",
+      "preview": "previews/abyss.mp4"
+    },
+    {
+      "id": "hardstyle",
+      "label": "Alvar Hardstyle",
+      "spec": "alvar-hardstyle",
+      "preview": "previews/hardstyle.mp4"
+    },
+    {
+      "id": "slant",
+      "label": "Alvar Slanted",
+      "spec": "alvar-slant",
+      "preview": "previews/slant.mp4"
+    },
+    {
+      "id": "shorts",
+      "label": "Alvar Shorts",
+      "badge": "BETA",
+      "spec": "alvar-shorts",
+      "preview": "previews/shorts.mp4"
+    },
+    {
+      "id": "default",
+      "label": "Default",
+      "spec": null,
+      "preview": "previews/default.mp4",
+      "native": true
+    },
+    {
+      "id": "subtitles",
+      "label": "Alvar Subtitles",
+      "spec": "alvar-subtitles",
+      "preview": "previews/subtitles.mp4"
+    },
+    {
+      "id": "aesthetic",
+      "label": "Alvar Aesthetic",
+      "spec": "alvar-aesthetic",
+      "preview": null
+    },
+    {
+      "id": "eclipse",
+      "label": "Alvar Eclipse",
+      "spec": "alvar-eclipse",
+      "preview": null
+    }
+  ]
+}

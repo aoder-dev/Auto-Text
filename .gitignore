@@ -1,0 +1,3 @@
+# local speech engine (whisper.cpp build + ggml model) is not in git
+# put whisper-cli.exe + its DLLs in tools/whisper/Release/ and ggml-*.bin in tools/whisper/
+tools/whisper/
