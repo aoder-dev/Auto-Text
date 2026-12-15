@@ -1,6 +1,6 @@
 # Auto-Text — After Effects Extension Plan
 
-Status: reference analysis and plan complete. No extension code yet.
+Status: reference analysis and plan complete. This plan covers the Auto-Text presets and AIFF-first workflow. The repository also contains the existing Auto Captions CEP extension; its code and README are separate from this plan.
 Analysis date: 15 December 2026.
 
 ## 1. Source material
@@ -248,4 +248,4 @@ After Effects cannot run in this cloud workspace. The layer build and visual mat
 
 1. Hosted Whisper with your own key, or offline local Whisper? Default plan: hosted for the first version.
 2. Is the “TONY” tag and end logo part of what should be auto-created, or is it only creator branding from the source?
-3. Which After Effects version will be used?
+3. Which After Effects version will be used? The existing extension targets After Effects 2022+ (tested 24.2.1); this plan will target the same range unless told otherwise.

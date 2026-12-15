@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Auto Captions</title>
+    <link rel="stylesheet" href="css/panel.css" />
+    <script src="CSInterface.js"></script>
+  </head>
+  <body>
+    <!-- gold stroke gradient used by the icon set -->
+    <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="alvGold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#c5a028" />
+          <stop offset="0.6" stop-color="#f0d060" />
+          <stop offset="1" stop-color="#c9a227" />
+        </linearGradient>
+      </defs>
+    </svg>
+
+    <div id="app" data-view="hub">
+      <!-- ============================== AI hub: only Auto Captions ============================== -->
+      <section class="view view-hub" id="viewHub" aria-label="AI tools">
+        <header class="hub-head">
+          <span class="glass-ic">
+            <svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <path d="M12 4l1.6 4.4L18 10l-4.4 1.6L12 16l-1.6-4.4L6 10l4.4-1.6z" />
+              <path d="M18.5 15l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" />
+            </svg>
+          </span>
+          <div class="hub-titles">
+            <h1>AI</h1>
+            <p>Runs on this computer · no credits</p>
+          </div>
+        </header>
+
+        <div class="tools">
+          <button type="button" class="acc tool-row" id="openCaptions" aria-label="Auto Captions">
+            <span class="acc-ic">
+              <svg class="ic" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="14" rx="3" />
+                <path d="M7 11.5h5M7 15h9" />
+              </svg>
+            </span>
+            <span class="acc-titlewrap">
+              <span class="acc-title">Auto Captions</span>
+              <span class="acc-hint">Clean, professional captions synced to dialogue</span>
+            </span>
+            <span class="acc-cost">local</span>
+            <svg class="acc-chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- ============================== Auto Captions tool page ============================== -->
+      <section class="view view-captions hidden" id="viewCaptions" aria-label="Auto Captions">
+        <div class="ctx empty hidden" id="ctxNoComp">
+          <svg class="ic" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <path d="M7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4" />
+          </svg>
+          <span>No composition active. Open one to use the tools.</span>
+        </div>
+
+        <header class="page-head">
+          <button type="button" class="icon-btn back" id="btnBack" title="Back" aria-label="Back">
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+              <path d="M15 6l-6 6 6 6" />
+            </svg>
+          </button>
+          <span class="acc-ic page-ic">
+            <svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="3" />
+              <path d="M7 11.5h5M7 15h9" />
+            </svg>
+          </span>
+          <span class="page-title">Auto Captions</span>
+          <button type="button" class="icon-btn help" id="btnHelp" title="How it works" aria-label="How it works">?</button>
+        </header>
+
+        <div class="help-pop hidden" id="helpPop">
+          <p><b>Local.</b> Nothing is uploaded and no credits are used. Speech is read on this computer with whisper.cpp.</p>
+          <p><b>Auto.</b> The comp audio is transcribed and each caption page is placed as a text layer with the selected style.</p>
+          <p><b>Manual.</b> One line becomes one caption. It uses the last detected word timings when the word count matches.</p>
+          <p>Running it again replaces the captions from the previous run.</p>
+        </div>
+
+        <!-- gate shown while no composition is open -->
+        <div class="gate-card" id="gateCard">
+          <span class="acc-ic gate-ic">
+            <svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="3" />
+              <path d="M7 11.5h5M7 15h9" />
+            </svg>
+          </span>
+          <h2>Auto Captions</h2>
+          <p class="gate-hint">Open a composition with dialogue audio to begin.</p>
+          <button type="button" class="alv-gold wide" disabled>Generate captions</button>
+          <p class="note">Open your composition first.</p>
+        </div>
+
+        <!-- editor shown while a composition is open -->
+        <div class="editor hidden" id="editor">
+          <div class="ctx" id="ctxComp">
+            <svg class="ic" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <path d="M7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4" />
+            </svg>
+            <span id="ctxCompText">—</span>
+          </div>
+
+          <div class="seg" role="tablist" aria-label="Caption mode">
+            <button type="button" class="seg-item active" data-mode="auto" role="tab" aria-selected="true">Auto</button>
+            <button type="button" class="seg-item" data-mode="manual" role="tab" aria-selected="false">Manual</button>
+          </div>
+
+          <div class="pane" data-pane="auto">
+            <div class="pane-head">
+              <span class="section-label">Caption style</span>
+              <span class="meta-label" id="styleName">—</span>
+            </div>
+            <div class="grid" id="styleGrid"></div>
+          </div>
+
+          <div class="pane hidden" data-pane="manual">
+            <div class="pane-head">
+              <span class="section-label">Transcript</span>
+              <span class="meta-label">one caption per line</span>
+            </div>
+            <textarea id="transcript" spellcheck="false" placeholder="Type or paste dialogue, one caption per line…"></textarea>
+            <label class="check">
+              <input type="checkbox" id="useTimings" checked />
+              <span>Use last detected word timings when available</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- sticky action bar (editor only) -->
+      <footer class="ftr hidden" id="footer">
+        <button type="button" class="alv-gold wide" id="btnRun">Generate captions</button>
+        <div class="status" id="status">Ready</div>
+        <div class="bar"><i id="bar"></i></div>
+      </footer>
+    </div>
+
+    <script src="js/layout.js"></script>
+    <script src="js/asr.js"></script>
+    <script src="js/panel.js"></script>
+  </body>
+</html>

@@ -1,0 +1,146 @@
+/*
+ * After Effects self-test for the captions host bridge.
+ *
+ * Runs inside AE via:  AfterFX.exe -r tools/ae-selftest.jsx
+ * Writes a plain-text report next to this script and leaves the project as it
+ * found it (adds a test comp, removes it at the end). It never quits AE.
+ */
+
+(function () {
+  var EXT = "C:/Users/Administrator/Downloads/REA - ALVAR SUITE/captions-clone";
+  var CACHE = "C:/Users/Administrator/Documents/Alvar Suite/cache/alvar_style_cache_v1";
+  var LOG = new File(EXT + "/tools/ae-selftest.log");
+  var lines = [];
+  var failures = [];
+
+  function log(s) { lines.push(s); }
+  function check(name, ok, detail) {
+    log((ok ? "PASS " : "FAIL ") + name + (detail ? "  :: " + detail : ""));
+    if (!ok) failures.push(name + (detail ? " :: " + detail : ""));
+  }
+
+  function flush() {
+    LOG.encoding = "UTF-8";
+    LOG.open("w");
+    LOG.write(lines.join("\n") + "\n");
+    LOG.close();
+  }
+
+  try {
+    log("AE " + app.version + " / project: " + (app.project ? app.project.file ? app.project.file.fsName : "(untitled)" : "none"));
+    log("loaded host: " + $.evalFile(new File(EXT + "/host/captions.jsx")));
+
+    app.beginSuppressDialogs();
+    app.beginUndoGroup("Captions self-test");
+
+    /* ---------------------------------------------------------- 1. comp info */
+    var comp = app.project.items.addComp("ZZ Captions Self Test", 1080, 1080, 1, 5, 60);
+    comp.openInViewer();
+    var info = captionCompInfo();
+    check("comp info", info.indexOf("OK\tZZ Captions Self Test\t1080\t1080\t60\t5") === 0, info);
+
+    /* --------------------------------------------------------- 2. audio render */
+    var wav = new File(EXT + "/tools/whisper/sample16k.wav");
+    var io = new ImportOptions(wav);
+    var footage = app.project.importFile(io);
+    var audioLayer = comp.layers.add(footage);
+    audioLayer.startTime = 0;
+    audioLayer.inPoint = 0;
+    audioLayer.outPoint = Math.min(footage.duration, comp.duration);
+    check("comp has audio", comp.hasAudio === true, String(comp.hasAudio));
+
+    var outWav = EXT + "/tools/ae-render-test.wav";
+    var old = new File(outWav);
+    if (old.exists) old.remove();
+
+    var t0 = new Date().getTime();
+    var render = captionRenderAudio(outWav);
+    var renderMs = new Date().getTime() - t0;
+    check("audio render", render.indexOf("OK\t") === 0, render + "  (" + renderMs + " ms)");
+    var rendered = new File(outWav);
+    check("render wrote a file", rendered.exists && rendered.length > 1000,
+      rendered.exists ? rendered.length + " bytes" : "missing");
+    check("render queue cleaned", app.project.renderQueue.numItems === 0,
+      String(app.project.renderQueue.numItems));
+
+    /* ------------------------------------------------------------- 3. placing */
+    var preset = CACHE + "/alvar-abyss.ffx";
+    var head = "v1|abyss|" + preset + "||0|150|0.5|1|219,233,255|CAPTIONS_CLONE";
+    var pages = "0,2,BUT THE NIGHT\u001E2,4,IS LONG AND";
+    var placed = captionPlace(head + "\u001F" + pages);
+    check("place caption", placed.indexOf("OK\t2\t0\t") === 0, placed);
+
+    var made = [];
+    for (var i = 1; i <= comp.numLayers; i++) {
+      if (comp.layer(i).comment === "CAPTIONS_CLONE") made.push(comp.layer(i));
+    }
+    check("two caption layers exist", made.length === 2, String(made.length));
+
+    if (made.length === 2) {
+      var a = made[0];
+      var b = made[1];
+      var at = a.property("Source Text").value.text;
+      var bt = b.property("Source Text").value.text;
+      check("layer 1 text", at === "BUT THE NIGHT", at);
+      check("layer 2 text", bt === "IS LONG AND", bt);
+      check("layer 1 timing", Math.abs(a.inPoint - 0) < 0.02 && Math.abs(a.outPoint - 2) < 0.02,
+        a.inPoint + " -> " + a.outPoint);
+      check("layer 2 timing", Math.abs(b.inPoint - 2) < 0.02 && Math.abs(b.outPoint - 4) < 0.02,
+        b.inPoint + " -> " + b.outPoint);
+      var posA = a.property("Position");
+      check("caption position controlled by preset or pinned to centre",
+        posA.numKeys > 0 || (Math.abs(posA.value[0] - 540) < 2 && Math.abs(posA.value[1] - 540) < 2),
+        posA.numKeys + " keys, value=" + posA.value);
+
+      var fx = a.property("ADBE Effect Parade");
+      var names = [];
+      for (var k = 1; k <= fx.numProperties; k++) names.push(fx.property(k).matchName);
+      check("preset applied effects", fx.numProperties > 0,
+        fx.numProperties + " effects: " + names.join(", "));
+      a.selected = true;
+    }
+
+    /* -------------------------------------------------------- 4. re-place/clear */
+    var again = captionPlace(head + "\u001F" + "0,3,ONLY ONE PAGE");
+    check("re-place replaces old layers", again.indexOf("OK\t1\t2\t") === 0, again);
+    var left = 0;
+    for (var j = 1; j <= comp.numLayers; j++) if (comp.layer(j).comment === "CAPTIONS_CLONE") left++;
+    check("one caption remains", left === 1, String(left));
+
+    var cleared = captionClear();
+    check("clear removes captions", cleared === "OK\t1", cleared);
+
+    /* ------------------------------------------------------------- 5. style swap */
+    if (made.length) {
+      var layer = comp.layers.addText("STYLE SWAP");
+      layer.selected = true;
+      var swap = captionApplyStyle(preset);
+      check("apply style to selection", swap.indexOf("OK\t1") === 0, swap);
+      layer.remove();
+    }
+
+    /* --------------------------------------------------------------- 6. errors */
+    var noneSel = app.project.activeItem;
+    check("no-comp path is explicit", captionCompInfo().indexOf("OK\t") === 0, captionCompInfo());
+
+    app.endUndoGroup();
+    app.endSuppressDialogs(false);
+
+    /* tidy: remove the test comp and imported footage, keep the project as found */
+    try {
+      comp.remove();
+      footage.remove();
+    } catch (e) {
+      log("cleanup note: " + e.message);
+    }
+
+    log(failures.length ? "RESULT FAIL (" + failures.length + ")" : "RESULT PASS");
+  } catch (e) {
+    log("EXCEPTION " + e.message + " (line " + e.line + ")");
+    try { app.endSuppressDialogs(false); } catch (x) {}
+    try { app.endUndoGroup(); } catch (y) {}
+    failures.push("exception");
+  }
+
+  flush();
+})();

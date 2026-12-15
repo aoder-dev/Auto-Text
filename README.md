@@ -1,41 +1,136 @@
-# Auto-Text
+# Auto Captions (local clone)
 
-Planning materials for an After Effects extension that turns speech in the active comp into styled, editable text layers.
+A CEP panel for After Effects 2024 that renders a comp's audio, transcribes it on
+this machine with whisper.cpp, lays the words out using the timing/wrap numbers
+measured from the Alvar Suite style cache, and places text layers with the real
+`.ffx` presets applied.
 
-**Status:** reference analysis and plan are complete. Extension code has not been started yet.
+No account, no credits, no network calls at run time.
 
-## Reference videos
+The panel has one tool, **Auto Captions**, in the Alvar Suite look: an AI hub
+card opens the Auto Captions page. With no comp open it shows a locked card;
+with a comp open it shows the style tiles, the Auto / Manual switch and the
+**Generate captions** button.
 
-| Video | Format | Text style |
+## Install
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+Then restart After Effects and open **Window > Extensions > Alvar Captions**.
+
+The installer:
+
+1. copies the panel to `%APPDATA%\Adobe\CEP\extensions\com.alvarcaptions.clone`
+2. copies the whisper.cpp engine and `ggml-base.en.bin` from `tools\whisper\`
+   (when they are present)
+3. sets `PlayerDebugMode = 1` for CSXS 9–13 (needed for an unsigned panel)
+4. writes `config.json` pointing at the style cache and ffmpeg
+
+## Uninstall
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
+```
+
+## What it needs
+
+| Piece | Why | Where it comes from |
 |---|---|---|
-| [`father.mp4`](father.mp4) | 270×270, 60 fps, 9.98 s | Kinetic Glow: glowing serif phrase cards |
-| [`Vem Tambien_1080p_quality_fps.mp4`](Vem%20Tambien_1080p_quality_fps.mp4) | 1080×1080, 60 fps, 25.0 s | Clean White captions, persistent TONY tag, green logo outro |
-| [`retire_final_1080p.mp4_quality_fps.mp4`](retire_final_1080p.mp4_quality_fps.mp4) | 1080×1080, 60 fps, 18.5 s | White top banner plus Interview captions |
+| After Effects 2022+ (tested 24.2.1) | host | Adobe |
+| Style cache | `.ffx` presets + measured timings | your existing `Alvar Suite\cache\alvar_style_cache_v1` |
+| whisper.cpp + `ggml-base.en.bin` | local speech to text | **not in this repo** — see below |
+| ffmpeg | resample comp audio to 16 kHz mono | `config.json`, else `PATH`, else `C:\ffmpeg\bin\ffmpeg.exe` |
+| Deep Glow | used by the presets | already in your AE 2024 plug-ins |
+| BCC Drop Shadow (Boris) | three instances in the presets | **not installed** — those passes are skipped |
 
-Contact sheets (overview):
+The presets are read from the cache in place. The panel never copies, rewrites or
+redistributes them.
 
-- [father.mp4](docs/contact-sheets/father-overview.jpg)
-- [Vem Tambien](docs/contact-sheets/vem-tambien-overview.jpg)
-- [retire](docs/contact-sheets/retire-overview.jpg)
+### Speech engine (not in this repo)
 
-All sheets and key frames are in [`docs/contact-sheets`](docs/contact-sheets) and [`docs/key-frames`](docs/key-frames).
+`tools\whisper\` is ignored by git because the engine and the model are about
+170 MB. Put both in place before you run `install.ps1`:
 
-## Plan
+- `tools\whisper\Release\whisper-cli.exe` and its DLLs (the Windows build from
+  whisper.cpp releases, `whisper-bin-x64.zip`)
+- `tools\whisper\ggml-base.en.bin` (for example from `ggerganov/whisper.cpp` on
+  Hugging Face)
 
-Full analysis, measurements, presets, pipeline, build order, and open decisions: [`docs/PLAN.md`](docs/PLAN.md).
+Without them the panel still opens and Manual mode works; Auto mode stops with
+a whisper error.
 
-Key pipeline choice: the extension renders the active comp as an **AIFF** through the After Effects render queue before transcription. The AIFF starts at comp time zero, so word times map directly to the comp timeline. ffmpeg audio extraction is not in the main workflow.
+## Using it
 
-### Build order at a glance
+**Auto** — open a comp that has audio, pick a style tile, press *Generate
+captions*. The panel renders a WAV through the render queue, resamples it, runs
+whisper locally, and places one text layer per caption page.
 
-1. **AIFF render module** — render the active comp with the AE render queue, use a temp file, show progress and errors, return the file path, then delete the temp file.
-2. **Transcription and phrase table** — send the AIFF to Whisper, get word times, build an editable phrase table.
-3. **Text generator and first presets** — build the ExtendScript layer generator and the Clean White and Interview + Banner presets.
-4. **Panel workflow and extras** — Render → Transcribe → Review → Generate/Rebuild, plus banner fields, the TONY tag, and saved presets.
-5. **Remaining features** — Kinetic Glow preset, optional logo overlay, Windows packaging, optional offline Whisper, and a possible UXP migration.
+**Manual** — type or paste a transcript; one line becomes one caption page. Tick
+*Use last detected word timings* to reuse the timings from an Auto run for the
+same word count; otherwise timing is spread evenly across the comp.
 
-### Open decisions
+Running either mode again removes the layers from the previous run (they are
+tagged in the layer Comment field) before placing new ones.
 
-1. Hosted Whisper with your own key, or offline local Whisper? Default plan: hosted for the first version.
-2. Is the “TONY” tag and end logo part of what should be auto-created, or is it only creator branding from the source?
-3. Which After Effects version will you use?
+## Style mapping
+
+| Tile | Spec | Preset |
+|---|---|---|
+| Alvar Default+ | abyss timing rules | `caption_style.ffx` |
+| Alvar Cinema | `alvar-film-cover` (manual only) | `caption_style.ffx` |
+| Alvar Tempest | `alvar-tempest` | `caption_style.ffx` |
+| Alvar Abyss | `alvar-abyss` | `caption_style.ffx` |
+| Alvar Hardstyle | hardstyle defaults | `alvar-hardstyle.ffx` |
+| Alvar Slanted | slant defaults | `alvar-slant.ffx` |
+| Alvar Shorts (BETA) | `alvar-shorts` | `caption_style.ffx` |
+| Default | AE text layer, no preset | — |
+| Alvar Subtitles | `alvar-subtitles` (y 0.83, 32 chars) | `caption_style.ffx` |
+| Alvar Aesthetic | `alvar-aesthetic` | `caption_style.ffx` |
+| Alvar Eclipse | `alvar-eclipse` | `caption_style.ffx` |
+
+Eight of the cached presets are byte-identical (SHA `80D4E1E196AA8A22`), so the
+index collapses them into one file name.
+
+## Regenerating the style index
+
+```powershell
+node tools\build-styles.mjs "C:\Users\Administrator\Documents\Alvar Suite\cache\alvar_style_cache_v1"
+```
+
+Writes `presets/styles.json`. Rerun it if the cache changes.
+
+## Tests
+
+```powershell
+node tools\test-layout.cjs    # layout engine, 11 cases
+node tools\test-styles.cjs    # every measured style spec, 24 cases
+node tools\test-asr.cjs       # whisper + layout end to end (needs the bundled model)
+```
+
+AE-side self-test: `tools\ae-selftest.jsx` runs inside After Effects and reports
+to `tools\ae-selftest.log`.
+
+## Known limits
+
+- The measured comps are 1080×1080 @ 60 fps; the layout math is resolution
+  independent, but type size comes from the spec (43.2 px at 1080), so very
+  different comp sizes will need the size override in `config.json`.
+- Preset `.ffx` files carry BCC Drop Shadow. Without Boris, AE skips those
+  passes; the text, timing, Deep Glow and the stock drop shadow still apply.
+- Fonts named in the specs are placeholders (`TimesNewRomanPSMT`). Set a real
+  face in `config.json` (`font`) or the text uses AE's default.
+- whisper `base.en` is a good speed/accuracy balance; `small.en` or `medium.en`
+  can be dropped in and selected in `config.json`.
+
+## Reference analysis and planned extension work
+
+The analysis of the three reference videos and the plan for the Auto-Text presets
+are in [`docs/PLAN.md`](docs/PLAN.md).
+
+- Contact sheets: [`docs/contact-sheets/`](docs/contact-sheets)
+- Key frames: [`docs/key-frames/`](docs/key-frames)
+- Planned pipeline change: render the active comp as AIFF through the After
+  Effects render queue before transcription. The AIFF starts at comp time zero,
+  so word times map directly to the comp timeline.
