@@ -338,18 +338,19 @@
     var cp = nodeRequire("child_process");
     var fs = nodeRequire("fs");
     if (!cp) throw new Error("Node is not available in this panel");
+    var args = window.CaptionAudio.to16kMonoArgs(input, output);
     var candidates = [whisperPaths().ffmpeg, "ffmpeg", "C:\\ffmpeg\\bin\\ffmpeg.exe"];
     var lastErr = null;
     for (var i = 0; i < candidates.length; i++) {
       try {
-        var r = cp.spawnSync(candidates[i], ["-hide_banner", "-loglevel", "error", "-y", "-i", input, "-ar", "16000", "-ac", "1", output], { windowsHide: true });
+        var r = cp.spawnSync(candidates[i], args, { windowsHide: true });
         if (r.status === 0 && fs.existsSync(output)) return output;
         lastErr = (r.stderr || "").toString().slice(-200);
       } catch (e) {
         lastErr = e.message;
       }
     }
-    throw new Error("ffmpeg could not prepare the audio: " + (lastErr || "unknown"));
+    throw new Error("ffmpeg could not convert the AIFF audio: " + (lastErr || "unknown"));
   }
 
   function runAuto() {
@@ -365,20 +366,29 @@
     try { fs.mkdirSync(tmp, { recursive: true }); } catch (e) {}
 
     var stamp = Date.now();
-    var compWav = joinPath(tmp, "comp-" + stamp + ".wav");
+    var compAiff = joinPath(tmp, "comp-" + stamp + ".aiff");
     var asrWav = joinPath(tmp, "asr-" + stamp + ".wav");
+
+    function cleanupTemp() {
+      try { fs.unlinkSync(compAiff); } catch (e) {}
+      try { fs.unlinkSync(asrWav); } catch (e) {}
+    }
 
     setStatus("Reading composition…");
     compInfo()
       .then(function (comp) {
-        setStatus("Rendering audio from " + comp.name + "…");
+        setStatus("Rendering AIFF audio from " + comp.name + "…");
         progress(12);
-        return host("captionRenderAudio", compWav);
+        return host("captionRenderAudio", compAiff);
       })
       .then(function () {
+        var audio = window.CaptionAudio;
+        if (!audio || !audio.isAiffFile(fs, compAiff)) {
+          throw new Error("After Effects did not render an AIFF file.");
+        }
         progress(30);
-        setStatus("Preparing 16 kHz mono audio…");
-        return ffmpegTo16k(compWav, asrWav);
+        setStatus("Converting AIFF to 16 kHz mono WAV…");
+        return ffmpegTo16k(compAiff, asrWav);
       })
       .then(function () {
         progress(40);
@@ -398,11 +408,12 @@
         return placeFromWords(asr.words);
       })
       .then(function (placed) {
+        cleanupTemp();
         progress(100);
         setStatus("Placed " + placed + " caption" + (placed === 1 ? "" : "s") + " · " + labelFor(STATE.styleId), "ok");
-        try { fs.unlinkSync(compWav); fs.unlinkSync(asrWav); } catch (e) {}
       })
       .catch(function (e) {
+        cleanupTemp();
         progress(0);
         setStatus(e.message, "err");
       })

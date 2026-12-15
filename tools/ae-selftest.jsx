@@ -40,8 +40,8 @@
     check("comp info", info.indexOf("OK\tZZ Captions Self Test\t1080\t1080\t60\t5") === 0, info);
 
     /* --------------------------------------------------------- 2. audio render */
-    var wav = new File(EXT + "/tools/whisper/sample16k.wav");
-    var io = new ImportOptions(wav);
+    var sampleWav = new File(EXT + "/tools/whisper/sample16k.wav");
+    var io = new ImportOptions(sampleWav);
     var footage = app.project.importFile(io);
     var audioLayer = comp.layers.add(footage);
     audioLayer.startTime = 0;
@@ -49,17 +49,25 @@
     audioLayer.outPoint = Math.min(footage.duration, comp.duration);
     check("comp has audio", comp.hasAudio === true, String(comp.hasAudio));
 
-    var outWav = EXT + "/tools/ae-render-test.wav";
-    var old = new File(outWav);
+    var outAiff = EXT + "/tools/ae-render-test.aiff";
+    var old = new File(outAiff);
     if (old.exists) old.remove();
 
     var t0 = new Date().getTime();
-    var render = captionRenderAudio(outWav);
+    var render = captionRenderAudio(outAiff);
     var renderMs = new Date().getTime() - t0;
-    check("audio render", render.indexOf("OK\t") === 0, render + "  (" + renderMs + " ms)");
-    var rendered = new File(outWav);
-    check("render wrote a file", rendered.exists && rendered.length > 1000,
+    check("AIFF render", render.indexOf("OK\t") === 0 && /\tAIFF$/.test(render), render + "  (" + renderMs + " ms)");
+    var rendered = new File(outAiff);
+    check("render wrote an AIFF file", rendered.exists && rendered.length > 1000,
       rendered.exists ? rendered.length + " bytes" : "missing");
+    var header = "";
+    try {
+      rendered.encoding = "BINARY";
+      if (rendered.open("r")) { header = rendered.read(12); rendered.close(); }
+    } catch (readErr) { log("AIFF header read note: " + readErr.message); }
+    check("render header is AIFF",
+      header.substring(0, 4) === "FORM" && (header.substring(8, 12) === "AIFF" || header.substring(8, 12) === "AIFC"),
+      header.substring(0, 4) + "..." + header.substring(8, 12));
     check("render queue cleaned", app.project.renderQueue.numItems === 0,
       String(app.project.renderQueue.numItems));
 

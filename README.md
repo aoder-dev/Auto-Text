@@ -41,7 +41,8 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
 | After Effects 2022+ (tested 24.2.1) | host | Adobe |
 | Style cache | `.ffx` presets + measured timings | your existing `Alvar Suite\cache\alvar_style_cache_v1` |
 | whisper.cpp + `ggml-base.en.bin` | local speech to text | **not in this repo** — see below |
-| ffmpeg | resample comp audio to 16 kHz mono | `config.json`, else `PATH`, else `C:\ffmpeg\bin\ffmpeg.exe` |
+| ffmpeg | resample the AIFF comp audio to 16 kHz mono WAV for whisper.cpp | `config.json`, else `PATH`, else `C:\ffmpeg\bin\ffmpeg.exe` |
+| AIFF output-module template | audio-only AIFF render through the AE render queue | built into After Effects (for example `AIFF 48kHz`) |
 | Deep Glow | used by the presets | already in your AE 2024 plug-ins |
 | BCC Drop Shadow (Boris) | three instances in the presets | **not installed** — those passes are skipped |
 
@@ -64,8 +65,11 @@ a whisper error.
 ## Using it
 
 **Auto** — open a comp that has audio, pick a style tile, press *Generate
-captions*. The panel renders a WAV through the render queue, resamples it, runs
-whisper locally, and places one text layer per caption page.
+captions*. The panel renders an AIFF through the After Effects render queue,
+checks that the file is AIFF, resamples it to 16 kHz mono WAV with ffmpeg, runs
+whisper locally, and places one text layer per caption page. The temp audio
+files are removed after the run. If After Effects has no AIFF output-module
+template, the run stops with an error instead of falling back to WAV.
 
 **Manual** — type or paste a transcript; one line becomes one caption page. Tick
 *Use last detected word timings* to reuse the timings from an Auto run for the
@@ -104,13 +108,16 @@ Writes `presets/styles.json`. Rerun it if the cache changes.
 ## Tests
 
 ```powershell
-node tools\test-layout.cjs    # layout engine, 11 cases
-node tools\test-styles.cjs    # every measured style spec, 24 cases
-node tools\test-asr.cjs       # whisper + layout end to end (needs the bundled model)
+node tools\test-layout.cjs      # layout engine, 11 cases
+node tools\test-styles.cjs      # every measured style spec, 24 cases
+node tools\test-audio.cjs       # AIFF header + AIFF -> 16 kHz WAV (needs ffmpeg)
+node tools\test-host-audio.cjs  # AIFF-only render template selection (mock AE queue)
+node tools\test-asr.cjs         # whisper + layout end to end (needs the bundled model)
 ```
 
 AE-side self-test: `tools\ae-selftest.jsx` runs inside After Effects and reports
-to `tools\ae-selftest.log`.
+to `tools\ae-selftest.log`. It renders a test comp to AIFF and checks the AIFF
+header and render queue cleanup.
 
 ## Known limits
 
@@ -131,6 +138,7 @@ are in [`docs/PLAN.md`](docs/PLAN.md).
 
 - Contact sheets: [`docs/contact-sheets/`](docs/contact-sheets)
 - Key frames: [`docs/key-frames/`](docs/key-frames)
-- Planned pipeline change: render the active comp as AIFF through the After
-  Effects render queue before transcription. The AIFF starts at comp time zero,
-  so word times map directly to the comp timeline.
+- Audio pipeline (implemented): the active comp renders as AIFF through the
+  After Effects render queue before transcription. The AIFF starts at comp time
+  zero, so word times map directly to the comp timeline. ffmpeg then converts
+  the AIFF to 16 kHz mono WAV for whisper.cpp; the temp files are removed.

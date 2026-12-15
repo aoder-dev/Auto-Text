@@ -1,6 +1,6 @@
 # Auto-Text — After Effects Extension Plan
 
-Status: reference analysis and plan complete. This plan covers the Auto-Text presets and AIFF-first workflow. The repository also contains the existing Auto Captions CEP extension; its code and README are separate from this plan.
+Status: reference analysis complete. The AIFF render step is implemented in the existing Auto Captions CEP extension; the Auto-Text presets and review workflow below remain planned. The existing extension's README covers install and use.
 Analysis date: 15 December 2026.
 
 ## 1. Source material

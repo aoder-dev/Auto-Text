@@ -40,8 +40,47 @@ function captionCompInfo() {
 
 /* ------------------------------------------------------------- audio render */
 
+function _capAddUnique(list, name) {
+  name = String(name || "");
+  if (!name) return;
+  for (var i = 0; i < list.length; i++) {
+    if (list[i] === name) return;
+  }
+  list.push(name);
+}
+
+/* AIFF templates only. Never fall back to WAV or a movie format. */
+function _capAiffTemplates(om) {
+  var names = [];
+  var preferred = [
+    "AIFF 48kHz", "AIFF 48 kHz", "AIFF 44.1kHz", "AIFF 44.1 kHz",
+    "_AIFF 48kHz", "AIFF 48kHz 16-bit", "AIFF"
+  ];
+  var i;
+  for (i = 0; i < preferred.length; i++) _capAddUnique(names, preferred[i]);
+
+  try {
+    var listed = om.templates || [];
+    for (i = 0; i < listed.length; i++) {
+      var n = String(listed[i] || "");
+      if (/AIFF/i.test(n)) _capAddUnique(names, n);
+    }
+  } catch (listErr) {}
+
+  return names;
+}
+
+function _capOmFormat(item) {
+  try {
+    var settings = item.outputModule(1).getSettings(GetSettingsFormat.STRING);
+    return settings && settings.Format ? String(settings.Format) : "";
+  } catch (e) {
+    return "";
+  }
+}
+
 function captionRenderAudio(outPath) {
-  var comp, rq, item, om;
+  var comp, rq, item;
   try {
     comp = _capActiveComp();
     if (!comp) return "ERROR\tno-comp\tOpen a composition first.";
@@ -54,30 +93,44 @@ function captionRenderAudio(outPath) {
     item = rq.items.add(comp);
     item.applyTemplate("Best Settings");
 
-    om = item.outputModule(1);
+    var om = item.outputModule(1);
+    var candidates = _capAiffTemplates(om);
     var templateApplied = false;
-    var templates = ["Audio Only", "Audio only", "_Audio Only", "WAV 48kHz", "WAV 44.1kHz", "AIFF 48kHz"];
-    for (var i = 0; i < templates.length && !templateApplied; i++) {
+    var lastFormat = "";
+    var lastTemplateError = "";
+    for (var i = 0; i < candidates.length && !templateApplied; i++) {
       try {
-        om.applyTemplate(templates[i]);
-        templateApplied = true;
-      } catch (tplErr) { /* try next */ }
+        om.applyTemplate(candidates[i]);
+        om = item.outputModule(1);
+        var fmt = _capOmFormat(item);
+        if (fmt) lastFormat = fmt;
+        if (/AIFF/i.test(fmt)) templateApplied = true;
+      } catch (tplErr) {
+        lastTemplateError = tplErr && tplErr.message ? tplErr.message : String(tplErr);
+      }
     }
-    if (!templateApplied) return "ERROR\tno-template\tNo audio output module template is available.";
+    if (!templateApplied) {
+      try { item.remove(); } catch (removeErr) {}
+      return "ERROR\tno-aiff-template\tNo AIFF output module template is available in After Effects." +
+        (lastFormat ? " Last format: " + lastFormat + "." : "") +
+        (lastTemplateError ? " (" + lastTemplateError + ")" : "");
+    }
 
+    om = item.outputModule(1);
     om.file = outFile;
-
-    // Audio-only: make sure video output is switched off so we do not encode frames.
     try { om.includeSourceXMP = false; } catch (xmpErr) {}
 
     rq.render();
 
-    if (!outFile.exists) return "ERROR\tno-file\tThe render finished but wrote no file.";
+    var wroteFile = outFile.exists;
+    var renderedPath = outFile.fsName;
 
     // Remove the render queue item so repeated runs do not pile up.
-    try { item.remove(); } catch (removeErr) {}
+    try { item.remove(); } catch (removeErr2) {}
 
-    return "OK\t" + comp.duration + "\t" + outPath;
+    if (!wroteFile) return "ERROR\tno-file\tThe AIFF render finished but wrote no file.";
+
+    return "OK\t" + comp.duration + "\t" + renderedPath + "\tAIFF";
   } catch (e) {
     try { if (item) item.remove(); } catch (cleanupErr) {}
     return _capErr("renderAudio", e);
