@@ -368,9 +368,13 @@
     var stamp = Date.now();
     var compAiff = joinPath(tmp, "comp-" + stamp + ".aiff");
     var asrWav = joinPath(tmp, "asr-" + stamp + ".wav");
+    var renderedAiff = compAiff;
 
     function cleanupTemp() {
       try { fs.unlinkSync(compAiff); } catch (e) {}
+      if (renderedAiff !== compAiff) {
+        try { fs.unlinkSync(renderedAiff); } catch (e) {}
+      }
       try { fs.unlinkSync(asrWav); } catch (e) {}
     }
 
@@ -381,14 +385,16 @@
         progress(12);
         return host("captionRenderAudio", compAiff);
       })
-      .then(function () {
+      .then(function (res) {
+        var parts = parseOk(res);
+        if (parts[1]) renderedAiff = parts[1];
         var audio = window.CaptionAudio;
-        if (!audio || !audio.isAiffFile(fs, compAiff)) {
+        if (!audio || !audio.isAiffFile(fs, renderedAiff)) {
           throw new Error("After Effects did not render an AIFF file.");
         }
         progress(30);
         setStatus("Converting AIFF to 16 kHz mono WAV…");
-        return ffmpegTo16k(compAiff, asrWav);
+        return ffmpegTo16k(renderedAiff, asrWav);
       })
       .then(function () {
         progress(40);

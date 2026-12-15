@@ -79,6 +79,31 @@ function _capOmFormat(item) {
   }
 }
 
+function _capSwapAudioExt(path, ext) {
+  path = String(path || "");
+  if (!path) return "";
+  if (/\.aiff?$/i.test(path)) return path.replace(/\.aiff?$/i, ext);
+  return path + ext;
+}
+
+function _capFileHasData(file) {
+  try {
+    return !!(file && file.exists && file.length > 0);
+  } catch (e) {
+    return false;
+  }
+}
+
+function _capExistingFile(candidates) {
+  for (var i = 0; i < candidates.length; i++) {
+    var p = candidates[i];
+    if (!p) continue;
+    var f = new File(p);
+    if (_capFileHasData(f)) return f;
+  }
+  return null;
+}
+
 function captionRenderAudio(outPath) {
   var comp, rq, item;
   try {
@@ -120,15 +145,40 @@ function captionRenderAudio(outPath) {
     om.file = outFile;
     try { om.includeSourceXMP = false; } catch (xmpErr) {}
 
+    // AE can rewrite the extension to match the output module (AIFF is often
+    // saved as .aif). Read the path back from the output module after setting it.
+    var assignedFile = outFile;
+    try { if (om.file) assignedFile = om.file; } catch (fileReadErr) {}
+
     rq.render();
 
-    var wroteFile = outFile.exists;
-    var renderedPath = outFile.fsName;
+    var renderedFile = null;
+    try {
+      var afterOm = item.outputModule(1);
+      if (afterOm && afterOm.file) renderedFile = afterOm.file;
+    } catch (afterErr) {}
+
+    var assignedPath = assignedFile ? assignedFile.fsName : outFile.fsName;
+    if (!_capFileHasData(renderedFile)) {
+      renderedFile = _capExistingFile([
+        assignedPath,
+        outFile.fsName,
+        _capSwapAudioExt(assignedPath, ".aif"),
+        _capSwapAudioExt(assignedPath, ".aiff"),
+        _capSwapAudioExt(outPath, ".aif"),
+        _capSwapAudioExt(outPath, ".aiff")
+      ]);
+    }
+
+    var wroteFile = _capFileHasData(renderedFile);
+    var renderedPath = renderedFile ? renderedFile.fsName : assignedPath;
 
     // Remove the render queue item so repeated runs do not pile up.
     try { item.remove(); } catch (removeErr2) {}
 
-    if (!wroteFile) return "ERROR\tno-file\tThe AIFF render finished but wrote no file.";
+    if (!wroteFile) {
+      return "ERROR\tno-file\tThe AIFF render finished but wrote no usable file at " + renderedPath + ".";
+    }
 
     return "OK\t" + comp.duration + "\t" + renderedPath + "\tAIFF";
   } catch (e) {

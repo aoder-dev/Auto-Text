@@ -55,11 +55,19 @@ function createHost(opts) {
       add(comp) {
         rq.applied = [];
         rq.renderedFormats = [];
+        let omFile = null;
         const om = {
           templates: templates.slice(),
-          file: null,
           includeSourceXMP: true,
           currentFormat: opts.initialFormat || "H.264",
+          get file() { return omFile; },
+          set file(f) {
+            omFile = f;
+            // Simulate AE rewriting .aiff to the output module's own extension.
+            if (f && opts.rewriteExt && /\.aiff?$/i.test(f.fsName)) {
+              omFile = new FakeFile(f.fsName.replace(/\.aiff?$/i, opts.rewriteExt));
+            }
+          },
           applyTemplate(name) {
             if (templates.indexOf(name) < 0) throw new Error("Template not found: " + name);
             this.currentFormat = formats[name] || (opts.initialFormat || "H.264");
@@ -134,6 +142,23 @@ test("renders AIFF when movie and WAV templates are also installed", () => {
   const b = fs.readFileSync(out);
   assert.equal(b.toString("ascii", 0, 4), "FORM");
   assert.equal(b.toString("ascii", 8, 12), "AIFF");
+  assert.equal(h.rq.numItems, 0, "render queue item was not removed");
+});
+
+test("returns the rewritten .aif path that After Effects actually writes", () => {
+  const h = createHost({
+    templates: ["AIFF 48kHz"],
+    formats: { "AIFF 48kHz": "AIFF" },
+    rewriteExt: ".aif"
+  });
+  const requested = path.join(tmp, "comp-rewritten.aiff");
+  const actual = requested.replace(/\.aiff$/, ".aif");
+  const res = h.sandbox.captionRenderAudio(requested);
+  assert.ok(res.indexOf("OK\t") === 0, res);
+  assert.ok(/\tAIFF$/.test(res), res);
+  assert.ok(res.indexOf(actual) >= 0, "returned path was not the rewritten .aif path: " + res);
+  assert.equal(fs.existsSync(requested), false, "requested .aiff path should not exist");
+  assert.ok(fs.existsSync(actual), "rewritten .aif file missing");
   assert.equal(h.rq.numItems, 0, "render queue item was not removed");
 });
 

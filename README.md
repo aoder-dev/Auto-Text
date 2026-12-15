@@ -65,9 +65,10 @@ a whisper error.
 ## Using it
 
 **Auto** — open a comp that has audio, pick a style tile, press *Generate
-captions*. The panel renders an AIFF through the After Effects render queue,
-checks that the file is AIFF, resamples it to 16 kHz mono WAV with ffmpeg, runs
-whisper locally, and places one text layer per caption page. The temp audio
+captions*. The panel renders an AIFF through the After Effects render queue and
+uses the path After Effects returns (it may save the file as `.aif` or `.aiff`).
+It checks that the file is AIFF, resamples it to 16 kHz mono WAV with ffmpeg,
+runs whisper locally, and places one text layer per caption page. The temp audio
 files are removed after the run. If After Effects has no AIFF output-module
 template, the run stops with an error instead of falling back to WAV.
 

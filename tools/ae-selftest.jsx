@@ -50,16 +50,20 @@
     check("comp has audio", comp.hasAudio === true, String(comp.hasAudio));
 
     var outAiff = EXT + "/tools/ae-render-test.aiff";
-    var old = new File(outAiff);
-    if (old.exists) old.remove();
+    var oldA = new File(outAiff);
+    if (oldA.exists) oldA.remove();
+    var oldB = new File(EXT + "/tools/ae-render-test.aif");
+    if (oldB.exists) oldB.remove();
 
     var t0 = new Date().getTime();
     var render = captionRenderAudio(outAiff);
     var renderMs = new Date().getTime() - t0;
     check("AIFF render", render.indexOf("OK\t") === 0 && /\tAIFF$/.test(render), render + "  (" + renderMs + " ms)");
-    var rendered = new File(outAiff);
+    var renderParts = render.split("\t");
+    var renderedPath = renderParts.length > 2 ? renderParts[2] : outAiff;
+    var rendered = new File(renderedPath);
     check("render wrote an AIFF file", rendered.exists && rendered.length > 1000,
-      rendered.exists ? rendered.length + " bytes" : "missing");
+      rendered.exists ? renderedPath + " (" + rendered.length + " bytes)" : "missing at " + renderedPath);
     var header = "";
     try {
       rendered.encoding = "BINARY";
