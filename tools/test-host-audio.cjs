@@ -160,6 +160,23 @@ test("returns the rewritten .aif path that After Effects actually writes", () =>
   assert.equal(fs.existsSync(requested), false, "requested .aiff path should not exist");
   assert.ok(fs.existsSync(actual), "rewritten .aif file missing");
   assert.equal(h.rq.numItems, 0, "render queue item was not removed");
+  assert.equal(h.rq.item.render, true, "render queue item was not enabled");
+});
+
+test("returns the rewritten .aifc path that After Effects actually writes", () => {
+  const h = createHost({
+    templates: ["AIFF 48kHz"],
+    formats: { "AIFF 48kHz": "AIFF" },
+    rewriteExt: ".aifc"
+  });
+  const requested = path.join(tmp, "comp-rewritten-aifc.aiff");
+  const actual = requested.replace(/\.aiff$/, ".aifc");
+  const res = h.sandbox.captionRenderAudio(requested);
+  assert.ok(res.indexOf("OK\t") === 0, res);
+  assert.ok(/\tAIFF$/.test(res), res);
+  assert.ok(res.indexOf(actual) >= 0, "returned path was not the rewritten .aifc path: " + res);
+  assert.ok(fs.existsSync(actual), "rewritten .aifc file missing");
+  assert.equal(h.rq.numItems, 0, "render queue item was not removed");
 });
 
 test("finds an installed AIFF template with a non-default name", () => {

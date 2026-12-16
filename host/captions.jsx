@@ -117,6 +117,7 @@ function captionRenderAudio(outPath) {
     rq = app.project.renderQueue;
     item = rq.items.add(comp);
     item.applyTemplate("Best Settings");
+    try { item.render = true; } catch (renderFlagErr) {}
 
     var om = item.outputModule(1);
     var candidates = _capAiffTemplates(om);
@@ -165,8 +166,10 @@ function captionRenderAudio(outPath) {
         outFile.fsName,
         _capSwapAudioExt(assignedPath, ".aif"),
         _capSwapAudioExt(assignedPath, ".aiff"),
+        _capSwapAudioExt(assignedPath, ".aifc"),
         _capSwapAudioExt(outPath, ".aif"),
-        _capSwapAudioExt(outPath, ".aiff")
+        _capSwapAudioExt(outPath, ".aiff"),
+        _capSwapAudioExt(outPath, ".aifc")
       ]);
     }
 

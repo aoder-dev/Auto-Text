@@ -20,13 +20,20 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 Then restart After Effects and open **Window > Extensions > Alvar Captions**.
 
+The installer finds and updates any existing panel copy, including copies in
+`C:\Program Files (x86)\Common Files\Adobe\CEP\extensions` (run PowerShell as
+Administrator for that folder). If no copy exists, it installs to
+`%APPDATA%\Adobe\CEP\extensions\com.alvarcaptions.clone`. Use `-Dest <folder>`
+to choose a folder. It keeps an existing `config.json` and installed whisper
+files.
+
 The installer:
 
-1. copies the panel to `%APPDATA%\Adobe\CEP\extensions\com.alvarcaptions.clone`
+1. copies the panel files to the extension folder
 2. copies the whisper.cpp engine and `ggml-base.en.bin` from `tools\whisper\`
    (when they are present)
 3. sets `PlayerDebugMode = 1` for CSXS 9–13 (needed for an unsigned panel)
-4. writes `config.json` pointing at the style cache and ffmpeg
+4. writes `config.json` pointing at the style cache and ffmpeg (if it is missing)
 
 ## Uninstall
 
