@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const cp = require("node:child_process");
+const vm = require("node:vm");
 const A = require("../js/audio.js");
 
 let pass = 0;
@@ -65,6 +66,14 @@ if (!ffmpeg) {
     test("recognises AIFF and rejects WAV", () => {
       assert.equal(A.isAiffFile(fs, compAiff), true, "AIFF not recognised");
       assert.equal(A.isAiffFile(fs, srcWav), false, "WAV accepted as AIFF");
+    });
+
+    test("recognises AIFF without a global Buffer (CEP panel context)", () => {
+      const src = fs.readFileSync(path.join(__dirname, "..", "js", "audio.js"), "utf8");
+      const sandbox = { module: { exports: {} }, exports: {} };
+      vm.runInNewContext(src, sandbox);
+      assert.equal(typeof sandbox.Buffer, "undefined", "test must not expose Buffer");
+      assert.equal(sandbox.module.exports.isAiffFile(fs, compAiff), true, "AIFF rejected without Buffer");
     });
 
     test("AIFF converts to 16 kHz mono WAV with the panel args", () => {

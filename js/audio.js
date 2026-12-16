@@ -20,12 +20,15 @@
     try {
       if (!fs || !filePath || !fs.existsSync(filePath)) return false;
       fd = fs.openSync(filePath, "r");
-      var buf = Buffer.alloc(12);
+      // Use Uint8Array instead of Buffer: CEP panels do not always expose the
+      // Node Buffer global in the browser context.
+      var buf = new Uint8Array(12);
       var got = fs.readSync(fd, buf, 0, 12, 0);
       if (got < 12) return false;
-      var container = buf.toString("ascii", 0, 4);
-      var format = buf.toString("ascii", 8, 12);
-      return container === "FORM" && (format === "AIFF" || format === "AIFC");
+      var isForm = buf[0] === 0x46 && buf[1] === 0x4f && buf[2] === 0x52 && buf[3] === 0x4d;
+      var isAiff = buf[8] === 0x41 && buf[9] === 0x49 && buf[10] === 0x46 && buf[11] === 0x46;
+      var isAifc = buf[8] === 0x41 && buf[9] === 0x49 && buf[10] === 0x46 && buf[11] === 0x43;
+      return isForm && (isAiff || isAifc);
     } catch (e) {
       return false;
     } finally {

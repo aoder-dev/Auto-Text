@@ -389,8 +389,11 @@
         var parts = parseOk(res);
         if (parts[1]) renderedAiff = parts[1];
         var audio = window.CaptionAudio;
-        if (!audio || !audio.isAiffFile(fs, renderedAiff)) {
-          throw new Error("After Effects did not render an AIFF file.");
+        if (!audio) {
+          throw new Error("Audio helper is not loaded.");
+        }
+        if (!audio.isAiffFile(fs, renderedAiff)) {
+          throw new Error("After Effects did not render a valid AIFF file at " + renderedAiff + ".");
         }
         progress(30);
         setStatus("Converting AIFF to 16 kHz mono WAV…");
