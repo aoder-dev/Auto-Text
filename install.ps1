@@ -11,7 +11,9 @@ $ErrorActionPreference = "Stop"
 $here    = Split-Path -Parent $MyInvocation.MyCommand.Path
 $bundle  = "com.alvarcaptions.clone"
 $defaultDest = Join-Path $env:APPDATA "Adobe\CEP\extensions\$bundle"
-$cache   = "C:\Users\Administrator\Documents\Alvar Suite\cache\alvar_style_cache_v1"
+$docs = [Environment]::GetFolderPath("MyDocuments")
+if (-not $docs) { $docs = Join-Path $env:USERPROFILE "Documents" }
+$cache = Join-Path $docs "Alvar Suite\cache\alvar_style_cache_v1"
 
 if (-not (Test-Path (Join-Path $here "CSXS\manifest.xml"))) {
   throw "manifest missing - run this from the captions-clone folder"
@@ -109,7 +111,23 @@ foreach ($dest in $targets) {
     }
     $cfg | ConvertTo-Json | Set-Content $cfgPath -Encoding UTF8
   } else {
-    Write-Host "config : kept existing config.json"
+    try {
+      $existing = Get-Content -Path $cfgPath -Raw -Encoding UTF8 | ConvertFrom-Json
+      $hasCache = $null -ne $existing.PSObject.Properties["cacheDir"]
+      $currentCache = ""
+      if ($hasCache -and $existing.cacheDir) { $currentCache = [string]$existing.cacheDir }
+      $legacy = $currentCache.Replace("/", "\").StartsWith('C:\Users\Administrator\', [System.StringComparison]::OrdinalIgnoreCase)
+      if (-not $currentCache -or $legacy) {
+        if ($hasCache) { $existing.cacheDir = $cache }
+        else { $existing | Add-Member -NotePropertyName cacheDir -NotePropertyValue $cache }
+        $existing | ConvertTo-Json -Depth 10 | Set-Content $cfgPath -Encoding UTF8
+        Write-Host "config : updated cacheDir in existing config.json"
+      } else {
+        Write-Host "config : kept existing config.json"
+      }
+    } catch {
+      Write-Warning "config : could not update existing config.json ($($_.Exception.Message))"
+    }
   }
 
   [xml]$m = Get-Content (Join-Path $dest "CSXS\manifest.xml") -Raw

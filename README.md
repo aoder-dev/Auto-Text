@@ -33,7 +33,10 @@ The installer:
 2. copies the whisper.cpp engine and `ggml-base.en.bin` from `tools\whisper\`
    (when they are present)
 3. sets `PlayerDebugMode = 1` for CSXS 9–13 (needed for an unsigned panel)
-4. writes `config.json` pointing at the style cache and ffmpeg (if it is missing)
+4. writes `config.json` pointing at the style cache in your Documents folder and ffmpeg (if it is missing)
+
+The installer resolves your Documents folder at run time. No user name or profile path is hardcoded.
+If an existing `config.json` has no `cacheDir` or still uses the old hardcoded Administrator cache path, the installer updates `cacheDir` and keeps your other settings. The panel and style tools use a configured `cacheDir` when it exists, then fall back to the Documents default.
 
 ## Uninstall
 
@@ -79,6 +82,11 @@ runs whisper locally, and places one text layer per caption page. The temp audio
 files are removed after the run. If After Effects has no AIFF output-module
 template, the run stops with an error instead of falling back to WAV.
 
+Caption pages and style settings reach After Effects through a temporary UTF-8
+JSON file in the system temp folder. The panel passes only the file path to
+`evalScript()`. The host reads and parses that file, then deletes it in a
+`try...finally` block.
+
 **Manual** — type or paste a transcript; one line becomes one caption page. Tick
 *Use last detected word timings* to reuse the timings from an Auto run for the
 same word count; otherwise timing is spread evenly across the comp.
@@ -108,9 +116,12 @@ index collapses them into one file name.
 ## Regenerating the style index
 
 ```powershell
-node tools\build-styles.mjs "C:\Users\Administrator\Documents\Alvar Suite\cache\alvar_style_cache_v1"
+node tools\build-styles.mjs
 ```
 
+Without an argument the script uses
+`%USERPROFILE%\Documents\Alvar Suite\cache\alvar_style_cache_v1`, resolved with
+`os.homedir()`. Pass another folder as the first argument to override it.
 Writes `presets/styles.json`. Rerun it if the cache changes.
 
 ## Tests
@@ -120,6 +131,7 @@ node tools\test-layout.cjs      # layout engine, 11 cases
 node tools\test-styles.cjs      # every measured style spec, 24 cases
 node tools\test-audio.cjs       # AIFF header + AIFF -> 16 kHz WAV (needs ffmpeg)
 node tools\test-host-audio.cjs  # AIFF-only render template selection (mock AE queue)
+node tools\test-host-place.cjs  # JSON payload file IPC + ES3 JSON parser (mock AE comp)
 node tools\test-asr.cjs         # whisper + layout end to end (needs the bundled model)
 ```
 

@@ -7,13 +7,80 @@
  */
 
 (function () {
-  var EXT = "C:/Users/Administrator/Downloads/REA - ALVAR SUITE/captions-clone";
-  var CACHE = "C:/Users/Administrator/Documents/Alvar Suite/cache/alvar_style_cache_v1";
+  function extPath(p) { return String(p).replace(/\\/g, "/"); }
+  var selfFile = new File($.fileName);
+  var EXT = extPath(selfFile.parent.parent.fsName);
+  var CACHE = "";
   var LOG = new File(EXT + "/tools/ae-selftest.log");
+  var lastPayloadFile = null;
   var lines = [];
   var failures = [];
 
   function log(s) { lines.push(s); }
+
+  function readConfig() {
+    var paths = [EXT + "/config.json"];
+    try {
+      var docs = Folder.myDocuments;
+      if (docs && docs.parent) paths.push(extPath(docs.parent.fsName) + "/.alvar-captions/config.json");
+    } catch (e) {}
+    for (var i = 0; i < paths.length; i++) {
+      var cf = new File(extPath(paths[i]));
+      if (!cf.exists) continue;
+      try {
+        cf.encoding = "UTF-8";
+        if (!cf.open("r")) continue;
+        var raw = cf.read();
+        cf.close();
+        return _capJsonParse(raw);
+      } catch (parseErr) {
+        try { cf.close(); } catch (closeErr) {}
+      }
+    }
+    return {};
+  }
+
+  function defaultCache() {
+    try {
+      if (Folder.myDocuments) return extPath(Folder.myDocuments.fsName) + "/Alvar Suite/cache/alvar_style_cache_v1";
+    } catch (e) {}
+    return "";
+  }
+
+  function cacheExists(p) {
+    try { return !!p && new Folder(p).exists; } catch (e) { return false; }
+  }
+
+  function tempDir() {
+    try {
+      if (Folder.temp) return extPath(Folder.temp.fsName);
+    } catch (e) {}
+    return EXT + "/tools";
+  }
+
+  function placeWithPayload(presetPath, pages) {
+    var file = new File(tempDir() + "/alvar_caption_selftest_payload.json");
+    var payload =
+      "{" +
+      "\"v\":1," +
+      "\"style\":\"abyss\"," +
+      "\"preset\":\"" + extPath(presetPath) + "\"," +
+      "\"font\":\"\"," +
+      "\"size\":0," +
+      "\"tracking\":150," +
+      "\"y\":0.5," +
+      "\"scale\":1," +
+      "\"color\":[219,233,255]," +
+      "\"tag\":\"CAPTIONS_CLONE\"," +
+      "\"pages\":[" + pages.join(",") + "]" +
+      "}";
+    file.encoding = "UTF-8";
+    if (!file.open("w")) return "ERROR\tpayload\tCannot write caption payload file.";
+    file.write(payload);
+    file.close();
+    lastPayloadFile = file;
+    return captionPlace(extPath(file.fsName));
+  }
   function check(name, ok, detail) {
     log((ok ? "PASS " : "FAIL ") + name + (detail ? "  :: " + detail : ""));
     if (!ok) failures.push(name + (detail ? " :: " + detail : ""));
@@ -29,6 +96,12 @@
   try {
     log("AE " + app.version + " / project: " + (app.project ? app.project.file ? app.project.file.fsName : "(untitled)" : "none"));
     log("loaded host: " + $.evalFile(new File(EXT + "/host/captions.jsx")));
+    var cfg = readConfig();
+    var configuredCache = cfg && cfg.cacheDir ? extPath(cfg.cacheDir) : "";
+    var fallbackCache = defaultCache();
+    CACHE = configuredCache && cacheExists(configuredCache) ? configuredCache :
+      (cacheExists(fallbackCache) ? fallbackCache : (configuredCache || fallbackCache));
+    log("cache: " + CACHE);
 
     app.beginSuppressDialogs();
     app.beginUndoGroup("Captions self-test");
@@ -77,10 +150,13 @@
 
     /* ------------------------------------------------------------- 3. placing */
     var preset = CACHE + "/alvar-abyss.ffx";
-    var head = "v1|abyss|" + preset + "||0|150|0.5|1|219,233,255|CAPTIONS_CLONE";
-    var pages = "0,2,BUT THE NIGHT\u001E2,4,IS LONG AND";
-    var placed = captionPlace(head + "\u001F" + pages);
+    var placed = placeWithPayload(preset, [
+      "{\"in\":0,\"out\":2,\"text\":\"BUT THE NIGHT\"}",
+      "{\"in\":2,\"out\":4,\"text\":\"IS LONG AND\"}"
+    ]);
     check("place caption", placed.indexOf("OK\t2\t0\t") === 0, placed);
+    check("payload temp file removed", lastPayloadFile && !lastPayloadFile.exists,
+      lastPayloadFile ? lastPayloadFile.fsName : "no payload file");
 
     var made = [];
     for (var i = 1; i <= comp.numLayers; i++) {
@@ -113,11 +189,24 @@
     }
 
     /* -------------------------------------------------------- 4. re-place/clear */
-    var again = captionPlace(head + "\u001F" + "0,3,ONLY ONE PAGE");
+    var again = placeWithPayload(preset, [
+      "{\"in\":0,\"out\":3,\"text\":\"ONLY \\\"ONE\\\" PAGE'S\\nLINE\"}"
+    ]);
     check("re-place replaces old layers", again.indexOf("OK\t1\t2\t") === 0, again);
+    check("payload temp file removed after re-place", lastPayloadFile && !lastPayloadFile.exists,
+      lastPayloadFile ? lastPayloadFile.fsName : "no payload file");
     var left = 0;
-    for (var j = 1; j <= comp.numLayers; j++) if (comp.layer(j).comment === "CAPTIONS_CLONE") left++;
+    var lastLayer = null;
+    for (var j = 1; j <= comp.numLayers; j++) {
+      if (comp.layer(j).comment === "CAPTIONS_CLONE") {
+        left++;
+        lastLayer = comp.layer(j);
+      }
+    }
     check("one caption remains", left === 1, String(left));
+    check("special characters survive JSON IPC",
+      !!lastLayer && lastLayer.property("Source Text").value.text === "ONLY \"ONE\" PAGE'S\nLINE",
+      lastLayer ? lastLayer.property("Source Text").value.text : "missing");
 
     var cleared = captionClear();
     check("clear removes captions", cleared === "OK\t1", cleared);

@@ -6,13 +6,36 @@
  * shape the layout engine consumes, collapses byte-identical .ffx presets, and
  * writes an index the panel loads at runtime.
  *
- * Preset files are never copied or rewritten: the index stores the cache path.
+ * Preset files are never copied or rewritten: the index stores only portable
+ * file names. The panel resolves the cache folder from config.json, or the
+ * default Documents folder when config.json has no cacheDir.
  */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 
-const CACHE = process.argv[2] || "C:\\Users\\Administrator\\Documents\\Alvar Suite\\cache\\alvar_style_cache_v1";
+const DEFAULT_CACHE = path.join(os.homedir(), "Documents", "Alvar Suite", "cache", "alvar_style_cache_v1");
+
+function configCacheDir() {
+  const scriptDir = path.dirname(path.resolve(process.argv[1] || "."));
+  const candidates = [
+    path.join(process.cwd(), "config.json"),
+    path.join(scriptDir, "config.json"),
+    path.join(scriptDir, "..", "config.json"),
+    path.join(os.homedir(), ".alvar-captions", "config.json"),
+  ];
+  for (const file of candidates) {
+    try {
+      if (!fs.existsSync(file)) continue;
+      const cfg = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+      if (cfg && cfg.cacheDir && fs.existsSync(cfg.cacheDir)) return cfg.cacheDir;
+    } catch (e) { /* try next */ }
+  }
+  return "";
+}
+
+const CACHE = process.argv[2] || process.env.ALVAR_STYLE_CACHE || configCacheDir() || DEFAULT_CACHE;
 const OUT = process.argv[3] || path.join(process.cwd(), "presets");
 
 const sha = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
@@ -53,7 +76,7 @@ function normalize(spec, file) {
     id: spec._style_id || path.basename(file, ".looks.json"),
     family: spec.roles?.family || null,
     brand: spec.brand || null,
-    source: file,
+    source: path.basename(file),
     measuredFrom: spec.from || null,
     manualOnly: !!spec.roles?.manualOnly,
     roleName,
@@ -234,7 +257,7 @@ function main() {
   const index = {
     v: 1,
     generatedAt: new Date().toISOString(),
-    cache: CACHE,
+    cache: "",
     basePresetHash: base?.hash || null,
     presets: presets.map((p) => ({ hash: p.hash, file: p.file, bytes: p.bytes, aliases: p.aliases })),
     styles,

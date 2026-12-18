@@ -3,10 +3,30 @@
    without crashing and produce sane, ordered pages. Run: node tools/test-styles.cjs */
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const L = require("../js/layout.js");
 
 const index = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "presets", "styles.json"), "utf8"));
+
+function configCacheDir() {
+  const candidates = [
+    path.join(__dirname, "..", "config.json"),
+    path.join(os.homedir(), ".alvar-captions", "config.json"),
+  ];
+  for (const file of candidates) {
+    try {
+      if (!fs.existsSync(file)) continue;
+      const cfg = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+      if (cfg && cfg.cacheDir) return cfg.cacheDir;
+    } catch (e) { /* try next */ }
+  }
+  return "";
+}
+
+const defaultCache = path.join(os.homedir(), "Documents", "Alvar Suite", "cache", "alvar_style_cache_v1");
+const configured = process.env.ALVAR_STYLE_CACHE || configCacheDir();
+const cacheDir = configured && fs.existsSync(configured) ? configured : defaultCache;
 let pass = 0;
 const fails = [];
 
@@ -38,7 +58,7 @@ test("index has the nine shipped surfaces", () => {
 test("every unique preset referenced exists on disk", () => {
   for (const s of index.styles) {
     if (!s.preset || !s.preset.file) continue;
-    const p = path.join(index.cache, s.preset.file);
+    const p = path.join(cacheDir, s.preset.file);
     assert.ok(fs.existsSync(p), `${s.id} -> ${p}`);
   }
 });

@@ -55,6 +55,25 @@
     return parts.join("/");
   }
 
+  function toExtendScriptPath(p) {
+    return String(p == null ? "" : p).replace(/\\/g, "/");
+  }
+
+  function defaultCacheDir() {
+    var os = nodeRequire("os");
+    if (!os) return "";
+    return joinPath(os.homedir(), "Documents", "Alvar Suite", "cache", "alvar_style_cache_v1");
+  }
+
+  function resolveCacheDir(cfg) {
+    var fs = nodeRequire("fs");
+    var configured = cfg && cfg.cacheDir ? String(cfg.cacheDir) : "";
+    if (configured && (!fs || fs.existsSync(configured))) return configured;
+    var fallback = defaultCacheDir();
+    if (fallback && (!fs || fs.existsSync(fallback))) return fallback;
+    return configured || fallback || "";
+  }
+
   function setStatus(msg, kind) {
     var s = el("status");
     s.textContent = msg;
@@ -68,7 +87,8 @@
   function host(fn, arg) {
     return new Promise(function (resolve, reject) {
       if (!IS_CEP) return reject(new Error("not inside After Effects"));
-      var expr = arg === undefined ? fn + "()" : fn + "(" + JSON.stringify(String(arg)) + ")";
+      var value = arg === undefined ? undefined : toExtendScriptPath(arg);
+      var expr = value === undefined ? fn + "()" : fn + "(" + JSON.stringify(value) + ")";
       cs.evalScript(expr, function (res) {
         if (!res || res === "EvalScript error.") return reject(new Error(fn + " failed: " + res));
         if (res.indexOf("ERROR\t") === 0) {
@@ -97,7 +117,7 @@
       try {
         if (fs && fs.existsSync(candidates[i])) {
           STATE.index = JSON.parse(fs.readFileSync(candidates[i], "utf8"));
-          STATE.index.cache = cfg.cacheDir || STATE.index.cache;
+          STATE.index.cache = resolveCacheDir(cfg) || STATE.index.cache || "";
           return Promise.resolve(STATE.index);
         }
       } catch (e) { /* try next */ }
@@ -118,7 +138,7 @@
     for (var i = 0; i < paths.length; i++) {
       try {
         if (fs && fs.existsSync(paths[i])) {
-          STATE.config = JSON.parse(fs.readFileSync(paths[i], "utf8"));
+          STATE.config = JSON.parse(fs.readFileSync(paths[i], "utf8").replace(/^\uFEFF/, ""));
           return STATE.config;
         }
       } catch (e) {}
@@ -453,17 +473,46 @@
     var scale = (style.placement && style.placement.scaleAll) || 1;
     var rgb = tile && tile.native ? [255, 255, 255] : VISUAL_COLORS[STATE.styleId] || [255, 255, 255];
 
-    var head = ["v1", STATE.styleId, presetPath || "", font, String(size), String(tracking), String(y), String(scale), rgb.join(","), "CAPTIONS_CLONE"].join("|");
-    var body = pages.map(function (p) {
-      return [p.in, p.out, String(p.text).replace(/\u001E|\u001F/g, " ")].join(",");
-    }).join("\u001E");
+    var payload = {
+      v: 1,
+      style: STATE.styleId,
+      preset: presetPath ? toExtendScriptPath(presetPath) : "",
+      font: font,
+      size: size,
+      tracking: tracking,
+      y: y,
+      scale: scale,
+      color: rgb,
+      tag: "CAPTIONS_CLONE",
+      pages: pages.map(function (p) {
+        return { "in": p.in, "out": p.out, "text": String(p.text) };
+      }),
+    };
 
-    return host("captionPlace", head + "\u001F" + body).then(function (res) {
+    var fs = nodeRequire("fs");
+    var os = nodeRequire("os");
+    if (!fs || !os) return Promise.reject(new Error("Node is not available in this panel"));
+
+    var payloadPath = joinPath(
+      os.tmpdir(),
+      "alvar_captions_payload_" + Date.now() + "_" + Math.floor(Math.random() * 1000000) + ".json"
+    );
+    fs.writeFileSync(payloadPath, JSON.stringify(payload), "utf8");
+
+    function removePayload() {
+      try { fs.unlinkSync(payloadPath); } catch (e) {}
+    }
+
+    return host("captionPlace", payloadPath).then(function (res) {
+      removePayload();
       var p = parseOk(res);
       if (p[3] && p[3].indexOf("presetWarnings") === 0) {
         setStatus("Placed with preset warnings (missing effect plugins?) — " + p[3], "err");
       }
       return +p[0];
+    }, function (err) {
+      removePayload();
+      throw err;
     });
   }
 

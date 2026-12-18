@@ -1,14 +1,10 @@
 /*
  * Alvar Captions clone — After Effects host bridge.
  *
- * ExtendScript (ES3). No JSON object in this dialect, so the panel sends a flat
- * record separated by unit separators and this file parses it by hand.
- *
- * Record layout:
- *   opts | page (US page) (US page) ...
- *   opts  = "v1|style|presetPath|font|size|tracking|yN|scale|r,g,b|tag"
- *   page  = "<in>,<out>,<text>"
- *   US    = \u001F field separator, \u001E page separator
+ * ExtendScript (ES3). No JSON object in this dialect, so caption data arrives
+ * as a UTF-8 JSON file written by the panel to a temp folder. The panel passes
+ * only the file path through evalScript; captionPlace reads, parses and deletes
+ * that file. _capJsonParse is a strict recursive-descent parser (no eval).
  */
 
 var CAPTION_TAG = "CAPTIONS_CLONE";
@@ -21,6 +17,162 @@ function _capActiveComp() {
   var item = app.project ? app.project.activeItem : null;
   if (!item || !(item instanceof CompItem)) return null;
   return item;
+}
+
+/* --------------------------------------------------------------- JSON parse */
+
+function _capJsonParse(text) {
+  if (typeof text !== "string") throw new Error("JSON input is not a string.");
+  if (text.length && text.charCodeAt(0) === 0xFEFF) text = text.substring(1);
+  var i = 0;
+  var len = text.length;
+
+  function fail(message) {
+    throw new Error("Invalid JSON at character " + i + ": " + message);
+  }
+
+  function skipSpace() {
+    while (i < len) {
+      var c = text.charAt(i);
+      if (c === " " || c === "\t" || c === "\r" || c === "\n") i++;
+      else break;
+    }
+  }
+
+  function parseString() {
+    i++;
+    var out = "";
+    while (i < len) {
+      var c = text.charAt(i++);
+      if (c === "\"") return out;
+      if (c === "\\") {
+        if (i >= len) fail("bad escape");
+        var e = text.charAt(i++);
+        if (e === "\"" || e === "\\" || e === "/") out += e;
+        else if (e === "b") out += "\b";
+        else if (e === "f") out += "\f";
+        else if (e === "n") out += "\n";
+        else if (e === "r") out += "\r";
+        else if (e === "t") out += "\t";
+        else if (e === "u") {
+          var hex = text.substring(i, i + 4);
+          if (!/^[0-9a-fA-F]{4}$/.test(hex)) fail("bad unicode escape");
+          out += String.fromCharCode(parseInt(hex, 16));
+          i += 4;
+        } else fail("bad escape");
+      } else {
+        if (c.charCodeAt(0) < 32) fail("control character in string");
+        out += c;
+      }
+    }
+    fail("unterminated string");
+  }
+
+  function parseNumber() {
+    var start = i;
+    if (text.charAt(i) === "-") i++;
+    if (text.charAt(i) === "0") i++;
+    else if (/[1-9]/.test(text.charAt(i))) {
+      i++;
+      while (/[0-9]/.test(text.charAt(i))) i++;
+    } else fail("bad number");
+    if (text.charAt(i) === ".") {
+      i++;
+      if (!/[0-9]/.test(text.charAt(i))) fail("bad number");
+      while (/[0-9]/.test(text.charAt(i))) i++;
+    }
+    if (text.charAt(i) === "e" || text.charAt(i) === "E") {
+      i++;
+      if (text.charAt(i) === "+" || text.charAt(i) === "-") i++;
+      if (!/[0-9]/.test(text.charAt(i))) fail("bad number");
+      while (/[0-9]/.test(text.charAt(i))) i++;
+    }
+    var n = parseFloat(text.substring(start, i));
+    if (isNaN(n)) fail("bad number");
+    return n;
+  }
+
+  function parseArray() {
+    i++;
+    var arr = [];
+    skipSpace();
+    if (text.charAt(i) === "]") {
+      i++;
+      return arr;
+    }
+    while (true) {
+      skipSpace();
+      arr.push(parseValue());
+      skipSpace();
+      var c = text.charAt(i);
+      if (c === ",") {
+        i++;
+        continue;
+      }
+      if (c === "]") {
+        i++;
+        return arr;
+      }
+      fail("expected , or ]");
+    }
+  }
+
+  function parseObject() {
+    i++;
+    var obj = {};
+    skipSpace();
+    if (text.charAt(i) === "}") {
+      i++;
+      return obj;
+    }
+    while (true) {
+      skipSpace();
+      if (text.charAt(i) !== "\"") fail("expected key");
+      var key = parseString();
+      skipSpace();
+      if (text.charAt(i) !== ":") fail("expected :");
+      i++;
+      skipSpace();
+      var value = parseValue();
+      if (key !== "__proto__") obj[key] = value;
+      skipSpace();
+      var c = text.charAt(i);
+      if (c === ",") {
+        i++;
+        continue;
+      }
+      if (c === "}") {
+        i++;
+        return obj;
+      }
+      fail("expected , or }");
+    }
+  }
+
+  function parseLiteral(word, value) {
+    if (text.substring(i, i + word.length) !== word) fail("unexpected token");
+    i += word.length;
+    return value;
+  }
+
+  function parseValue() {
+    skipSpace();
+    var c = text.charAt(i);
+    if (c === "\"") return parseString();
+    if (c === "{") return parseObject();
+    if (c === "[") return parseArray();
+    if (c === "t") return parseLiteral("true", true);
+    if (c === "f") return parseLiteral("false", false);
+    if (c === "n") return parseLiteral("null", null);
+    if (c === "-" || (c >= "0" && c <= "9")) return parseNumber();
+    fail("unexpected token");
+  }
+
+  skipSpace();
+  var result = parseValue();
+  skipSpace();
+  if (i < len) fail("trailing characters");
+  return result;
 }
 
 /* ---------------------------------------------------------------- comp info */
@@ -192,25 +344,44 @@ function captionRenderAudio(outPath) {
 
 /* ----------------------------------------------------------- caption layers */
 
-function _capParseOptions(str) {
-  var p = str.split("|");
-  var rgb = (p[8] || "255,255,255").split(",");
+function _capPayloadNumber(v, fallback) {
+  var n = parseFloat(v);
+  return isNaN(n) ? fallback : n;
+}
+
+function _capPayloadOptions(data) {
+  var rgb = data.color;
+  if (typeof rgb === "string") rgb = rgb.split(",");
+  if (!rgb || typeof rgb.length !== "number" || rgb.length < 3) rgb = [255, 255, 255];
+  var r = _capPayloadNumber(rgb[0], 255);
+  var g = _capPayloadNumber(rgb[1], 255);
+  var b = _capPayloadNumber(rgb[2], 255);
+  if (r < 0) r = 0; else if (r > 255) r = 255;
+  if (g < 0) g = 0; else if (g > 255) g = 255;
+  if (b < 0) b = 0; else if (b > 255) b = 255;
   return {
-    v: p[0] || "v1",
-    style: p[1] || "default",
-    preset: p[2] || "",
-    font: p[3] || "",
-    size: parseFloat(p[4]) || 0,
-    tracking: parseFloat(p[5]),
-    y: parseFloat(p[6]) || 0.5,
-    scale: parseFloat(p[7]) || 1,
-    color: [
-      (parseFloat(rgb[0]) || 255) / 255,
-      (parseFloat(rgb[1]) || 255) / 255,
-      (parseFloat(rgb[2]) || 255) / 255
-    ],
-    tag: p[9] || CAPTION_TAG
+    style: String(data.style || "default"),
+    preset: String(data.preset || ""),
+    font: String(data.font || ""),
+    size: _capPayloadNumber(data.size, 0),
+    tracking: _capPayloadNumber(data.tracking, NaN),
+    y: _capPayloadNumber(data.y, 0.5),
+    scale: _capPayloadNumber(data.scale, 1),
+    color: [r / 255, g / 255, b / 255],
+    tag: String(data.tag || CAPTION_TAG)
   };
+}
+
+function _capReadJsonFile(file) {
+  file.encoding = "UTF-8";
+  if (!file.open("r")) throw new Error("Cannot read caption payload: " + file.fsName);
+  var raw;
+  try {
+    raw = file.read();
+  } finally {
+    try { file.close(); } catch (closeErr) {}
+  }
+  return _capJsonParse(raw);
 }
 
 function _capSettingsFor(o, comp) {
@@ -236,15 +407,26 @@ function _capLayerTag(layer, tag) {
   try { layer.comment = tag; } catch (e) {}
 }
 
-function captionPlace(payload) {
+function captionPlace(payloadPath) {
+  var payloadFile = null;
   try {
+    var pathStr = String(payloadPath || "");
+    if (!pathStr) return "ERROR\tno-payload\tMissing caption payload path.";
+    payloadFile = new File(pathStr);
+    if (!payloadFile.exists) {
+      return "ERROR\tno-payload\tCaption payload file not found: " + pathStr;
+    }
+
+    var data = _capReadJsonFile(payloadFile);
+    if (!data || typeof data !== "object" || Object.prototype.toString.call(data) === "[object Array]") {
+      return "ERROR\tbad-payload\tCaption payload must be a JSON object.";
+    }
     var comp = _capActiveComp();
     if (!comp) return "ERROR\tno-comp\tOpen a composition first.";
 
-    var chunks = payload.split("\u001F");
-    var o = _capParseOptions(chunks[0] || "");
-    var pageStr = chunks[1] || "";
-    var rawPages = pageStr.length ? pageStr.split("\u001E") : [];
+    var o = _capPayloadOptions(data);
+    var rawPages = data.pages;
+    if (!rawPages || Object.prototype.toString.call(rawPages) !== "[object Array]") rawPages = [];
 
     if (!rawPages.length) return "ERROR\tno-pages\tNothing to place.";
 
@@ -260,16 +442,14 @@ function captionPlace(payload) {
     var presetErrors = "";
 
     for (var p = 0; p < rawPages.length; p++) {
-      var rec = rawPages[p];
-      if (!rec || rec.length === 0) continue;
+      var page = rawPages[p];
+      if (!page || typeof page !== "object") continue;
 
-      var a = rec.indexOf(",");
-      var b = rec.indexOf(",", a + 1);
-      if (a < 0 || b < 0) continue;
-
-      var tIn = parseFloat(rec.substring(0, a));
-      var tOut = parseFloat(rec.substring(a + 1, b));
-      var text = rec.substring(b + 1);
+      var tIn = parseFloat(page["in"]);
+      var tOut = parseFloat(page["out"]);
+      if (isNaN(tIn)) tIn = 0;
+      if (isNaN(tOut)) tOut = tIn;
+      var text = page.text == null ? "" : String(page.text);
       if (!text.length) continue;
 
       var layer = comp.layers.addText(text);
@@ -319,6 +499,12 @@ function captionPlace(payload) {
     );
   } catch (e) {
     return _capErr("place", e);
+  } finally {
+    if (payloadFile) {
+      try {
+        if (payloadFile.exists) payloadFile.remove();
+      } catch (removeErr) {}
+    }
   }
 }
 
@@ -358,16 +544,40 @@ function captionApplyStyle(presetPath) {
 /* --------------------------------------------------------------- self test */
 
 function captionSelfTest() {
+  var payloadFile = null;
   try {
     var comp = app.project.items.addComp("Alvar Captions Test", 1080, 1080, 1, 6, 60);
     comp.openInViewer();
+    var tempDir = String(Folder.temp.fsName).replace(/\\/g, "/");
+    payloadFile = new File(tempDir + "/alvar_caption_selftest_payload.json");
     var payload =
-      "v1|abyss|||0|150|0.5|1|255,255,255|" + CAPTION_TAG + "\u001F" +
-      "0,2," + "BUT NIGHT IS" + "\u001E" +
-      "2,4," + "LONG AND COLD";
-    var r = captionPlace(payload);
+      "{" +
+      "\"v\":1," +
+      "\"style\":\"abyss\"," +
+      "\"preset\":\"\"," +
+      "\"font\":\"\"," +
+      "\"size\":0," +
+      "\"tracking\":150," +
+      "\"y\":0.5," +
+      "\"scale\":1," +
+      "\"color\":[255,255,255]," +
+      "\"tag\":\"" + CAPTION_TAG + "\"," +
+      "\"pages\":[" +
+      "{\"in\":0,\"out\":2,\"text\":\"BUT NIGHT IS\"}," +
+      "{\"in\":2,\"out\":4,\"text\":\"LONG AND COLD\"}" +
+      "]" +
+      "}";
+    payloadFile.encoding = "UTF-8";
+    if (!payloadFile.open("w")) return "ERROR\tpayload\tCannot write caption payload file.";
+    payloadFile.write(payload);
+    payloadFile.close();
+    var r = captionPlace(String(payloadFile.fsName).replace(/\\/g, "/"));
+    payloadFile = null;
     return "OK\t" + comp.name + "\t" + r;
   } catch (e) {
+    if (payloadFile) {
+      try { if (payloadFile.exists) payloadFile.remove(); } catch (removeErr) {}
+    }
     return _capErr("selfTest", e);
   }
 }
